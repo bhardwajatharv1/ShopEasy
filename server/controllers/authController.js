@@ -1,0 +1,202 @@
+
+const db = require('../db');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+// Generate JWT token
+const generateToken = (user) => {
+    return jwt.sign(
+        {
+            id: user.id,
+            email: user.email,
+            role: user.role
+        },
+        process.env.JWT_SECRET,
+        { expiresIn: '1d' }
+    );
+};
+
+// USER REGISTRATION
+const register = async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+
+        // Validate input
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name, email and password are required.'
+            });
+        }
+
+        if (typeof name !== 'string' ||
+            typeof email !== 'string' ||
+            typeof password !== 'string') {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid input format.'
+            });
+        }
+
+        const cleanName = name.trim();
+        const cleanEmail = email.trim().toLowerCase();
+
+        if (cleanName.length < 2 || cleanName.length > 80) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name must be between 2 and 80 characters.'
+            });
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please enter a valid email address.'
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must contain at least 8 characters.'
+            });
+        }
+
+        // Check whether email already exists
+        const existingUser = db.prepare(
+            'SELECT id FROM users WHERE email = ?'
+        ).get(cleanEmail);
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: 'An account with this email already exists.'
+            });
+        }
+
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        // Create user and shopping cart together
+        const createUser = db.transaction(() => {
+            const result = db.prepare(`
+                INSERT INTO users (name, email, password, role)
+                VALUES (?, ?, ?, 'customer')
+            `).run(cleanName, cleanEmail, hashedPassword);
+
+            const userId = Number(result.lastInsertRowid);
+
+            db.prepare(
+                'INSERT INTO carts (user_id) VALUES (?)'
+            ).run(userId);
+
+            return db.prepare(`
+                SELECT id, name, email, role
+                FROM users
+                WHERE id = ?
+            `).get(userId);
+        });
+
+        const user = createUser();
+
+        const token = generateToken(user);
+
+        return res.status(201).json({
+            success: true,
+            message: 'Registration successful!',
+            token,
+            user
+        });
+
+    } catch (error) {
+        console.error('Registration error:', error.message);
+
+        if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+            return res.status(409).json({
+                success: false,
+                message: 'This email is already registered.'
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: 'Server error during registration.'
+        });
+    }
+};
+
+// USER LOGIN
+const login = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+
+        if (
+            typeof email !== 'string' ||
+            typeof password !== 'string' ||
+            !email.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and password are required.'
+            });
+        }
+
+        const cleanEmail = email.trim().toLowerCase();
+
+        // Find user
+        const user = db.prepare(`
+            SELECT id, name, email, password, role
+            FROM users
+            WHERE email = ?
+        `).get(cleanEmail);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid email or password.'
+            });
+        }
+
+        // Compare entered password with stored hash
+        const passwordMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!passwordMatch) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid email or password.'
+            });
+        }
+
+        const token = generateToken(user);
+
+        // Never send password hash to frontend
+        const safeUser = {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        };
+
+        return res.status(200).json({
+            success: true,
+            message: 'Login successful!',
+            token,
+            user: safeUser
+        });
+
+    } catch (error) {
+        console.error('Login error:', error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: 'Server error during login.'
+        });
+    }
+};
+
+module.exports = { register, login };
+ 

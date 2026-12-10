@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Products | ShopEasy</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="logo">Shop<span>Easy</span></a>
+
+        <ul class="nav-links">
+            <li><a href="/admin/index.html">Dashboard</a></li>
+            <li><a href="/admin/products.html">Products</a></li>
+            <li><a href="/admin/categories.html">Categories</a></li>
+            <li><a href="/admin/orders.html">Orders</a></li>
+            <li><a href="/">Visit Store</a></li>
+            <li id="auth-links"></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+
+        <h2 class="section-title">Product Management</h2>
+
+        <div id="page-message"></div>
+
+        <div class="card" style="margin-bottom:30px;">
+
+            <h3 id="form-title">Add New Product</h3>
+
+            <form id="product-form">
+
+                <div class="form-group">
+                    <label for="name">Product Name</label>
+                    <input type="text" id="name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" rows="3" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="category_id">Category</label>
+                    <select id="category_id" required>
+                        <option value="">Loading categories...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (₹)</label>
+                    <input type="number" id="price" min="0" step="0.01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="stock">Stock Quantity</label>
+                    <input type="number" id="stock" min="0" step="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="image">Image URL (Optional)</label>
+                    <input type="url" id="image" placeholder="https://example.com/image.jpg">
+                </div>
+
+                <button type="submit" class="btn" id="submit-button">
+                    Add Product
+                </button>
+
+                <button type="button" class="btn"
+                    id="cancel-edit"
+                    style="display:none;background:#6c757d;">
+                    Cancel Edit
+                </button>
+
+            </form>
+
+        </div>
+
+        <h3 style="margin-bottom:20px;">All Products</h3>
+
+        <div id="products-list">
+            <p>Loading products...</p>
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 ShopEasy. All Rights Reserved.</p>
+        <p>ShopEasy Admin Panel</p>
+    </footer>
+
+    <script src="/js/app.js"></script>
+    <script src="/admin/products.js"></script>
+
+</body>
+
+</html>

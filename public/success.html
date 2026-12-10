@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Successful | ShopEasy</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="logo">Shop<span>Easy</span></a>
+
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/#products">Products</a></li>
+            <li><a href="/orders.html">My Orders</a></li>
+            <li id="auth-links">
+                <a href="/login.html">Login</a>
+                <a href="/register.html">Register</a>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container">
+
+        <div class="card" style="max-width:650px;margin:60px auto;text-align:center;">
+
+            <div style="font-size:65px;color:#198754;">
+                &#10004;
+            </div>
+
+            <h1 style="color:#198754;">
+                Order Placed Successfully!
+            </h1>
+
+            <p style="margin:20px 0;">
+                Thank you for shopping with ShopEasy.
+                Your order has been received successfully.
+            </p>
+
+            <div id="order-information">
+                <p>Loading order information...</p>
+            </div>
+
+            <div style="margin-top:30px;">
+
+                <a href="/orders.html" class="btn">
+                    View My Orders
+                </a>
+
+                <a href="/" class="btn" style="margin-left:10px;">
+                    Continue Shopping
+                </a>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2026 ShopEasy. All Rights Reserved.</p>
+    </footer>
+
+    <script src="/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const orderId = params.get('id');
+            const container = document.getElementById('order-information');
+
+            if (orderId && /^\d+$/.test(orderId) && Number(orderId) > 0) {
+                container.innerHTML = `
+                    <div class="alert alert-success">
+                        <h3>Order ID: #${escapeHTML(orderId)}</h3>
+                        <p>Payment Method: Cash on Delivery</p>
+                        <p>Order Status: Pending</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <p>Your order confirmation is available in My Orders.</p>
+                `;
+            }
+        });
+    </script>
+
+</body>
+</html>

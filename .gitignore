@@ -1,0 +1,25 @@
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Database
+server/shopeasy.db
+server/shopeasy.db-*
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local backup files
+public/css/style.backup.css
+server/make-admin.js
