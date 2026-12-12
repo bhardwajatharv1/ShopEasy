@@ -24,13 +24,23 @@ async function loadOrderDetails() {
         const response = await apiRequest(`/orders/${orderId}`);
         const order = response.order;
 
+        const canCancel = order.status === 'Pending' || order.status === 'Placed';
+        const shippingBlock = order.shipping_name
+            ? `
+                <p><strong>Recipient:</strong> ${escapeHTML(order.shipping_name)} (${escapeHTML(order.shipping_phone || '')})</p>
+                <p><strong>Shipping Address:</strong> ${escapeHTML(order.shipping_street || '')}, ${escapeHTML(order.shipping_city || '')}, ${escapeHTML(order.shipping_state || '')} - ${escapeHTML(order.shipping_pincode || '')}</p>
+            `
+            : `
+                <p><strong>Shipping Address:</strong> ${escapeHTML(order.shipping_address)}</p>
+            `;
+
         orderContainer.innerHTML = `
             <div class="card">
 
                 <h2>Order #${Number(order.id)}</h2>
 
                 <p><strong>Order Date:</strong>
-                    ${escapeHTML(order.created_at || 'Not available')}
+                    ${escapeHTML(formatOrderDate(order.created_at))}
                 </p>
 
                 <p><strong>Status:</strong>
@@ -41,13 +51,15 @@ async function loadOrderDetails() {
                     ${escapeHTML(order.payment_method)}
                 </p>
 
-                <p><strong>Shipping Address:</strong>
-                    ${escapeHTML(order.shipping_address)}
+                <p><strong>Payment Status:</strong>
+                    ${escapeHTML(formatPaymentStatus(order.payment_status))}
                 </p>
+
+                ${shippingBlock}
 
                 <h3 style="margin-top:25px;">Ordered Products</h3>
 
-                <div style="overflow-x:auto;">
+                <div class="table-wrapper">
                     <table>
                         <thead>
                             <tr>
@@ -75,12 +87,34 @@ async function loadOrderDetails() {
                     Total: ${formatPrice(order.total_amount)}
                 </h3>
 
-                <a href="/orders.html" class="btn">
-                    Back to My Orders
-                </a>
+                <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+                    <a href="/orders.html" class="btn">
+                        Back to My Orders
+                    </a>
+                    ${canCancel ? `
+                        <button
+                            type="button"
+                            class="btn btn-danger"
+                            id="cancel-order-detail-btn"
+                        >
+                            Cancel Order
+                        </button>
+                    ` : ''}
+                </div>
 
             </div>
         `;
+
+        document.getElementById('cancel-order-detail-btn')?.addEventListener('click', async () => {
+            if (!confirm(`Are you sure you want to cancel Order #${Number(order.id)}?`)) return;
+            try {
+                const res = await apiRequest(`/orders/${Number(order.id)}/cancel`, { method: 'PUT' });
+                alert(res.message);
+                await loadOrderDetails();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
 
     } catch (error) {
         orderContainer.innerHTML = `

@@ -24,11 +24,15 @@ const {
     updateOrderStatus
 } = require('../controllers/orderController');
 
+const { getAllReviews } = require('../controllers/superAdminController');
+const { deleteReview } = require('../controllers/reviewController');
+
 // Protect all admin routes
 router.use(protect, adminOnly);
 
 // Dashboard
 router.get('/dashboard', getDashboardStats);
+router.get('/stats', getDashboardStats);
 
 // Product management
 router.post('/products', createProduct);
@@ -44,6 +48,11 @@ router.delete('/categories/:id', deleteCategory);
 router.get('/orders', getAllOrders);
 router.get('/orders/:id', getAdminOrderById);
 router.put('/orders/:id/status', updateOrderStatus);
+router.patch('/orders/:id/status', updateOrderStatus);
+
+// Review moderation
+router.get('/reviews', getAllReviews);
+router.delete('/reviews/:id', deleteReview);
 
 module.exports = router;
  

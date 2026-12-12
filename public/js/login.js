@@ -32,7 +32,16 @@ loginForm.addEventListener('submit', async (event) => {
         `;
 
         setTimeout(() => {
-            window.location.href = '/';
+            const role = response.user?.role;
+            if (role === 'super_admin') {
+                window.location.href = '/super-admin/index.html';
+            } else if (role === 'admin') {
+                window.location.href = '/admin/index.html';
+            } else if (role === 'seller') {
+                window.location.href = '/seller/index.html';
+            } else {
+                window.location.href = '/';
+            }
         }, 700);
 
     } catch (error) {

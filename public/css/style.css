@@ -1847,3 +1847,255 @@ tbody tr:last-child td {
         transform: none;
     }
 }
+
+/* ========================================
+   ShopEasy - Product Search & Filters
+======================================== */
+
+.product-filters {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 0.8fr 0.8fr 1.2fr auto;
+    gap: 14px;
+    align-items: end;
+    margin-bottom: 28px;
+    padding: 20px;
+}
+
+.product-filters:hover {
+    transform: none;
+}
+
+.filter-group label {
+    display: block;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.filter-group input,
+.filter-group select {
+    width: 100%;
+    padding: 10px 12px;
+    background: #FBFCFD;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    outline: none;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    background: var(--white);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0, 166, 166, 0.12);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+}
+
+@media (max-width: 960px) {
+    .product-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-search,
+    .filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .product-filters {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   ShopEasy - Reviews, Badges & Dashboards
+======================================== */
+
+.product-reviews-section {
+    margin-top: 35px;
+}
+
+.product-rating-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #F6F8FA;
+    border: 1px solid var(--border);
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.product-rating-link:hover {
+    border-color: var(--accent);
+    color: var(--accent-dark);
+}
+
+.review-card {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #FBFCFD;
+    margin-bottom: 14px;
+}
+
+.review-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.review-form {
+    padding: 20px;
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.status-active,
+.status-paid,
+.status-delivered {
+    background: #D1E7DD;
+    color: #0F5132;
+}
+
+.status-pending {
+    background: #FFF3CD;
+    color: #664D03;
+}
+
+.status-rejected,
+.status-suspended,
+.status-cancelled,
+.status-failed {
+    background: #F8D7DA;
+    color: #842029;
+}
+
+.tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 25px 0;
+}
+
+.tab-btn.active {
+    background: var(--primary);
+    color: var(--white);
+    border-color: var(--primary);
+}
+
+/* ========================================
+   ShopEasy - Pagination, Shipping & Stock Badges
+======================================== */
+
+.pagination-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 32px;
+}
+
+.pagination-pages {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pagination-btn {
+    padding: 9px 15px;
+    min-width: 42px;
+}
+
+.pagination-summary {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    margin-left: 6px;
+}
+
+.shipping-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.shipping-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+    .shipping-grid,
+    .shipping-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.stock-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+}
+
+.stock-low {
+    background: #FFF3CD;
+    color: #856404;
+    border: 1px solid #FFEEBA;
+}
+
+.stock-out {
+    background: #F8D7DA;
+    color: #842029;
+    border: 1px solid #F5C2C7;
+}
+
+.card-low-stock {
+    border-left: 5px solid var(--gold);
+    background: #FFFDF7;
+}
+
+.card-out-of-stock {
+    border-left: 5px solid var(--danger);
+    background: #FFF8F8;
+}
+
+.cart-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    margin-left: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--white);
+    font-size: 11px;
+    font-weight: 800;
+    vertical-align: middle;
+}

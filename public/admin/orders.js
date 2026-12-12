@@ -14,33 +14,6 @@ function isValidOrderId(orderId) {
 }
 
 
-// Format order date safely (SQLite UTC → India time)
-function formatOrderDate(dateValue) {
-
-    if (!dateValue) return 'Date unavailable';
-
-    // SQLite CURRENT_TIMESTAMP returns UTC without a timezone suffix.
-    const normalizedValue =
-        typeof dateValue === 'string' &&
-        /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(dateValue)
-            ? `${dateValue.replace(' ', 'T')}Z`
-            : dateValue;
-
-    const date = new Date(normalizedValue);
-
-    if (Number.isNaN(date.getTime())) {
-        return 'Date unavailable';
-    }
-
-    return date.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'Asia/Kolkata'
-    });
-}
-
-
 // Load all orders
 async function loadOrders() {
 

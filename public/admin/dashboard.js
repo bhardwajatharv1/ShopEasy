@@ -75,8 +75,8 @@ async function loadDashboard() {
         );
 
 
-        // Fetch products for inventory statistics
-        const productResponse = await apiRequest('/products');
+        // Fetch products for inventory statistics (request full page size)
+        const productResponse = await apiRequest('/products?limit=100');
 
         const products = productResponse.products || [];
 
@@ -101,12 +101,12 @@ async function loadDashboard() {
         }).length;
 
 
-        // Count products with 1–5 units remaining
+        // Count products with fewer than 5 units remaining (stock 1–4)
         const lowStock = products.filter(product => {
 
             const stock = Number(product.stock);
 
-            return stock > 0 && stock <= 5;
+            return stock > 0 && stock < 5;
 
         }).length;
 

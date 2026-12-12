@@ -100,6 +100,10 @@ function renderProductDetails(product) {
 
                 <h1>${escapeHTML(product.name)}</h1>
 
+                <a href="#product-reviews-section" class="product-rating-link" id="product-top-rating">
+                    Loading ratings...
+                </a>
+
                 <p class="product-detail-description">
                     ${escapeHTML(product.description || 'No description available.')}
                 </p>
@@ -138,6 +142,14 @@ function renderProductDetails(product) {
                         ${isAvailable ? 'Add to Cart' : 'Out of Stock'}
                     </button>
 
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        id="save-to-wishlist-button"
+                    >
+                        ♡ Save to Wishlist
+                    </button>
+
                     <a href="/#products"
    class="btn product-detail-continue">
                         Continue Shopping
@@ -156,6 +168,21 @@ function renderProductDetails(product) {
 
         </div>
 
+        <section class="card product-reviews-section" id="product-reviews-section">
+            <div class="reviews-header">
+                <div>
+                    <h2 class="section-title" style="margin-bottom:8px;">Customer Reviews &amp; Ratings</h2>
+                    <p id="review-summary-text">Loading ratings...</p>
+                </div>
+            </div>
+
+            <div id="review-feedback" aria-live="polite" style="margin-top:14px;"></div>
+            <div id="review-form-container" style="margin-top:16px;"></div>
+            <div id="reviews-list" style="margin-top:24px;">
+                <p>Loading reviews...</p>
+            </div>
+        </section>
+
         ${renderCustomerAssurance()}
     `;
 
@@ -164,8 +191,14 @@ function renderProductDetails(product) {
         ?.addEventListener('click', addProductToCart);
 
     document
+        .getElementById('save-to-wishlist-button')
+        ?.addEventListener('click', saveProductToWishlist);
+
+    document
         .getElementById('product-quantity')
         ?.addEventListener('change', validateQuantity);
+
+    loadProductReviewsSection(product.id);
 
     // Hide a broken product image gracefully.
     const productImage = document.getElementById('product-detail-image');
@@ -318,6 +351,7 @@ async function addProductToCart() {
 
         message.textContent = 'Product added to your cart successfully!';
         button.textContent = 'Added to Cart';
+        updateCartBadge();
 
         setTimeout(() => {
             if (document.body.contains(button)) {
@@ -350,7 +384,7 @@ function showProductError(message) {
 
             <p>${escapeHTML(message)}</p>
 
-            <a href="/#products" class="product-detail-continue">
+            <a href="/#products" class="btn product-detail-continue">
                 Back to Products
             </a>
         </div>
@@ -429,6 +463,236 @@ function initializeHeadphoneAnimation() {
     );
 
     updateAnimation();
+}
+
+/* ========================================
+   Wishlist & Product Reviews
+======================================== */
+
+async function saveProductToWishlist() {
+    if (!currentProduct) return;
+    if (!requireLogin()) return;
+
+    const message = document.getElementById('product-detail-message');
+    try {
+        const res = await apiRequest('/wishlist', {
+            method: 'POST',
+            body: JSON.stringify({ productId: currentProduct.id })
+        });
+        if (message) {
+            message.textContent = res.message || 'Saved to your wishlist!';
+        }
+    } catch (error) {
+        if (message) {
+            message.textContent = error.message;
+        }
+    }
+}
+
+function renderStars(rating) {
+    const count = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+    return '★'.repeat(count) + '☆'.repeat(5 - count);
+}
+
+function showReviewFeedback(text, type = 'error') {
+    const box = document.getElementById('review-feedback');
+    if (!box) return;
+    if (!text) {
+        box.innerHTML = '';
+        return;
+    }
+    const cls = type === 'success' ? 'alert-success' : 'alert-error';
+    box.innerHTML = `<div class="alert ${cls}">${escapeHTML(text)}</div>`;
+}
+
+async function loadProductReviewsSection(productId) {
+    const topRatingEl = document.getElementById('product-top-rating');
+    const summaryEl = document.getElementById('review-summary-text');
+    const formContainer = document.getElementById('review-form-container');
+    const listContainer = document.getElementById('reviews-list');
+
+    if (!summaryEl || !formContainer || !listContainer) return;
+
+    try {
+        const data = await apiRequest(`/reviews/product/${productId}`);
+        const count = Number(data.reviewCount) || 0;
+        const avg = Number(data.averageRating) || 0;
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+
+        if (topRatingEl) {
+            topRatingEl.innerHTML = count > 0
+                ? `<span style="color:var(--gold);">${renderStars(avg)}</span> <strong>${avg.toFixed(1)}</strong> (${count} review${count === 1 ? '' : 's'})`
+                : 'No reviews yet · View reviews';
+        }
+
+        summaryEl.innerHTML = count > 0
+            ? `<strong style="color:var(--gold);font-size:18px;">${renderStars(avg)}</strong> <strong>${avg.toFixed(1)} / 5</strong> (${count} review${count === 1 ? '' : 's'})`
+            : 'No reviews yet. Be the first verified buyer to review this product.';
+
+        if (!reviews.length) {
+            listContainer.innerHTML = '<p>No customer reviews yet.</p>';
+        } else {
+            const currentUser = getUser();
+            listContainer.innerHTML = reviews.map(rev => {
+                const isOwner = currentUser && currentUser.id === rev.user_id;
+                return `
+                    <div class="review-card">
+                        <div class="review-card-top">
+                            <strong>${escapeHTML(rev.reviewer_name)}</strong>
+                            <span style="color:var(--gold);font-weight:700;">${renderStars(rev.rating)} (${Number(rev.rating)}/5)</span>
+                        </div>
+                        <p style="margin:8px 0;">${escapeHTML(rev.comment)}</p>
+                        <small style="color:var(--muted);">${escapeHTML(formatOrderDate(rev.updated_at || rev.created_at))}</small>
+                        ${isOwner ? `
+                            <div style="margin-top:10px;">
+                                <button type="button" class="btn btn-danger" onclick="deleteOwnReview(${Number(rev.id)}, ${Number(productId)})">
+                                    Delete Review
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        if (getToken()) {
+            let eligError = null;
+            const elig = await apiRequest(`/reviews/eligibility/${productId}`).catch((err) => {
+                eligError = err;
+                return null;
+            });
+
+            if (eligError) {
+                formContainer.innerHTML = `
+                    <p style="color:var(--muted);">
+                        Unable to verify review eligibility (${escapeHTML(eligError.message)}).
+                        <a href="/login.html" style="color:var(--accent-dark);font-weight:700;">Login again</a> if your session expired.
+                    </p>
+                `;
+            } else if (elig && elig.existingReview) {
+                const rev = elig.existingReview;
+                formContainer.innerHTML = `
+                    <form id="review-form" class="review-form">
+                        <h3>Update Your Review</h3>
+                        <p style="color:var(--muted);margin-bottom:12px;">You have already reviewed this product. You can edit or delete your review below.</p>
+                        <div class="form-group">
+                            <label for="review-rating">Rating</label>
+                            <select id="review-rating" required>
+                                ${[5, 4, 3, 2, 1].map(n => `<option value="${n}" ${rev.rating === n ? 'selected' : ''}>${n} Star${n > 1 ? 's' : ''}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="review-comment">Your Review (5-1000 characters)</label>
+                            <textarea id="review-comment" rows="3" minlength="5" maxlength="1000" required>${escapeHTML(rev.comment)}</textarea>
+                        </div>
+                        <button type="submit" class="btn">Save Review Changes</button>
+                    </form>
+                `;
+                document.getElementById('review-form')?.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await submitReviewUpdate(rev.id, productId);
+                });
+            } else if (elig && elig.canReview) {
+                formContainer.innerHTML = `
+                    <form id="review-form" class="review-form">
+                        <h3>Write a Verified Buyer Review</h3>
+                        <div class="form-group">
+                            <label for="review-rating">Rating</label>
+                            <select id="review-rating" required>
+                                <option value="5">5 Stars</option>
+                                <option value="4">4 Stars</option>
+                                <option value="3">3 Stars</option>
+                                <option value="2">2 Stars</option>
+                                <option value="1">1 Star</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="review-comment">Your Review (5-1000 characters)</label>
+                            <textarea id="review-comment" rows="3" minlength="5" maxlength="1000" placeholder="Share your experience with this product..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn">Submit Review</button>
+                    </form>
+                `;
+                document.getElementById('review-form')?.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    await submitNewReview(productId);
+                });
+            } else {
+                formContainer.innerHTML = `
+                    <div class="review-form" style="opacity:0.9;">
+                        <h3>Write a Review</h3>
+                        <p style="color:var(--muted);margin-top:6px;">
+                            Only customers who have purchased this product with a <strong>Delivered</strong> order can submit a review.
+                        </p>
+                    </div>
+                `;
+            }
+        } else {
+            formContainer.innerHTML = '<p style="color:var(--muted);"><a href="/login.html" style="color:var(--accent-dark);font-weight:700;">Login</a> to check eligibility and write a verified buyer review.</p>';
+        }
+    } catch (error) {
+        listContainer.innerHTML = `<div class="alert alert-error">${escapeHTML(error.message)}</div>`;
+    }
+}
+
+async function submitNewReview(productId) {
+    showReviewFeedback('');
+    const rating = Number(document.getElementById('review-rating')?.value);
+    const comment = document.getElementById('review-comment')?.value.trim() || '';
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        showReviewFeedback('Please select a rating between 1 and 5.');
+        return;
+    }
+    if (comment.length < 5 || comment.length > 1000) {
+        showReviewFeedback('Review comment must be between 5 and 1000 characters.');
+        return;
+    }
+    try {
+        const res = await apiRequest('/reviews', {
+            method: 'POST',
+            body: JSON.stringify({ productId: Number(productId), rating, comment })
+        });
+        await loadProductReviewsSection(productId);
+        showReviewFeedback(res.message || 'Review submitted successfully!', 'success');
+    } catch (error) {
+        showReviewFeedback(error.message, 'error');
+    }
+}
+
+async function submitReviewUpdate(reviewId, productId) {
+    showReviewFeedback('');
+    const rating = Number(document.getElementById('review-rating')?.value);
+    const comment = document.getElementById('review-comment')?.value.trim() || '';
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        showReviewFeedback('Please select a rating between 1 and 5.');
+        return;
+    }
+    if (comment.length < 5 || comment.length > 1000) {
+        showReviewFeedback('Review comment must be between 5 and 1000 characters.');
+        return;
+    }
+    try {
+        const res = await apiRequest(`/reviews/${Number(reviewId)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ rating, comment })
+        });
+        await loadProductReviewsSection(productId);
+        showReviewFeedback(res.message || 'Review updated successfully!', 'success');
+    } catch (error) {
+        showReviewFeedback(error.message, 'error');
+    }
+}
+
+async function deleteOwnReview(reviewId, productId) {
+    if (!confirm('Are you sure you want to delete your review?')) return;
+    showReviewFeedback('');
+    try {
+        const res = await apiRequest(`/reviews/${Number(reviewId)}`, { method: 'DELETE' });
+        await loadProductReviewsSection(productId);
+        showReviewFeedback(res.message || 'Review deleted successfully.', 'success');
+    } catch (error) {
+        showReviewFeedback(error.message, 'error');
+    }
 }
 
 /* ========================================

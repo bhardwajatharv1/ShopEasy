@@ -41,7 +41,7 @@ async function loadCategories() {
 // Load all products
 async function loadProducts() {
     try {
-        const response = await apiRequest('/products');
+        const response = await apiRequest('/products?limit=100');
         const products = response.products || [];
 
         if (!products.length) {
@@ -53,12 +53,30 @@ async function loadProducts() {
             return;
         }
 
-        productsList.innerHTML = products.map(product => `
-            <div class="card" style="margin-bottom:20px;">
+        productsList.innerHTML = products.map(product => {
+            const stock = Number(product.stock) || 0;
+            const isOutOfStock = stock <= 0;
+            const isLowStock = stock > 0 && stock < 5;
+            const cardHighlightClass = isOutOfStock
+                ? 'card-out-of-stock'
+                : isLowStock
+                    ? 'card-low-stock'
+                    : '';
+            const stockBadge = isOutOfStock
+                ? '<span class="stock-badge stock-out">Out of Stock</span>'
+                : isLowStock
+                    ? '<span class="stock-badge stock-low">Low Stock</span>'
+                    : '';
 
-                <h3>${escapeHTML(product.name)}</h3>
+            return `
+            <div class="card ${cardHighlightClass}" style="margin-bottom:20px;">
 
-                <p>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <h3 style="margin-bottom:0;">${escapeHTML(product.name)}</h3>
+                    ${stockBadge}
+                </div>
+
+                <p style="margin-top:8px;">
                     <strong>ID:</strong> ${Number(product.id)}
                 </p>
 
@@ -74,7 +92,7 @@ async function loadProducts() {
 
                 <p>
                     <strong>Stock:</strong>
-                    ${Number(product.stock)}
+                    ${stock}
                 </p>
 
                 <p>
@@ -95,7 +113,8 @@ async function loadProducts() {
                 </button>
 
             </div>
-        `).join('');
+        `;
+        }).join('');
 
     } catch (error) {
         productsList.innerHTML = `

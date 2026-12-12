@@ -1,22 +1,21 @@
 
 const db = require('../db');
+const { validateShippingFields } = require('../utils/shippingValidation');
 
 // Place a new COD order
 const placeOrder = (req, res) => {
     try {
         const userId = req.user.id;
-        const { shipping_address } = req.body;
+        const shippingValidation = validateShippingFields(req.body);
 
-        if (
-            typeof shipping_address !== 'string' ||
-            shipping_address.trim().length < 10 ||
-            shipping_address.trim().length > 500
-        ) {
+        if (!shippingValidation.valid) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide a valid shipping address (10-500 characters).'
+                message: shippingValidation.message
             });
         }
+
+        const shipping = shippingValidation.data;
 
         const checkout = db.transaction(() => {
             const cart = db.prepare(`
@@ -64,13 +63,27 @@ const placeOrder = (req, res) => {
                     total_amount,
                     status,
                     payment_method,
+                    payment_status,
+                    payment_provider,
+                    shipping_name,
+                    shipping_phone,
+                    shipping_street,
+                    shipping_city,
+                    shipping_state,
+                    shipping_pincode,
                     shipping_address
                 )
-                VALUES (?, ?, 'Pending', 'Cash on Delivery', ?)
+                VALUES (?, ?, 'Pending', 'Cash on Delivery', 'Pending', 'cod', ?, ?, ?, ?, ?, ?, ?)
             `).run(
                 userId,
                 totalAmount,
-                shipping_address.trim()
+                shipping.shipping_name,
+                shipping.shipping_phone,
+                shipping.shipping_street,
+                shipping.shipping_city,
+                shipping.shipping_state,
+                shipping.shipping_pincode,
+                shipping.shipping_address
             );
 
             const orderId = Number(orderResult.lastInsertRowid);
@@ -266,7 +279,7 @@ const cancelOrder = (req, res) => {
 
         const cancelTransaction = db.transaction(() => {
             const order = db.prepare(`
-                SELECT id, status
+                SELECT id, status, payment_status
                 FROM orders
                 WHERE id = ? AND user_id = ?
             `).get(orderId, req.user.id);
@@ -275,9 +288,9 @@ const cancelOrder = (req, res) => {
                 throw new Error('Order not found.');
             }
 
-            if (order.status !== 'Pending') {
+            if (order.status !== 'Pending' && order.status !== 'Placed') {
                 throw new Error(
-                    'Only pending orders can be cancelled.'
+                    'Only pending or placed orders can be cancelled.'
                 );
             }
 
@@ -302,11 +315,14 @@ const cancelOrder = (req, res) => {
                 }
             }
 
+            const nextPaymentStatus = order.payment_status === 'Paid' ? 'Refunded' : 'Cancelled';
+
             db.prepare(`
                 UPDATE orders
-                SET status = 'Cancelled'
-                WHERE id = ? AND user_id = ? AND status = 'Pending'
-            `).run(orderId, req.user.id);
+                SET status = 'Cancelled',
+                    payment_status = ?
+                WHERE id = ? AND user_id = ? AND status IN ('Pending', 'Placed')
+            `).run(nextPaymentStatus, orderId, req.user.id);
         });
 
         cancelTransaction();
@@ -319,14 +335,15 @@ const cancelOrder = (req, res) => {
     } catch (error) {
         console.error('Cancel order error:', error);
 
-        const isClientError = [
-            'Order not found.',
-            'Only pending orders can be cancelled.'
-        ].includes(error.message);
+        const statusCode = error.message === 'Order not found.'
+            ? 404
+            : error.message === 'Only pending or placed orders can be cancelled.'
+                ? 400
+                : 500;
 
-        res.status(isClientError ? 400 : 500).json({
+        res.status(statusCode).json({
             success: false,
-            message: isClientError
+            message: statusCode < 500
                 ? error.message
                 : 'Unable to cancel order.'
         });
@@ -460,7 +477,7 @@ const updateOrderStatus = (req, res) => {
 
         const updateTransaction = db.transaction(() => {
             const order = db.prepare(`
-                SELECT id, status
+                SELECT id, status, payment_status
                 FROM orders
                 WHERE id = ?
             `).get(orderId);
@@ -470,7 +487,8 @@ const updateOrderStatus = (req, res) => {
             }
 
             const validTransitions = {
-                Pending: ['Processing', 'Cancelled'],
+                Placed: ['Processing', 'Shipped', 'Cancelled'],
+                Pending: ['Processing', 'Shipped', 'Cancelled'],
                 Processing: ['Shipped', 'Cancelled'],
                 Shipped: ['Delivered'],
                 Delivered: [],
@@ -507,11 +525,18 @@ const updateOrderStatus = (req, res) => {
                 }
             }
 
+            const nextPaymentStatus = status === 'Cancelled'
+                ? (order.payment_status === 'Paid' ? 'Refunded' : 'Cancelled')
+                : status === 'Delivered' && order.payment_method === 'Cash on Delivery'
+                    ? 'Paid'
+                    : order.payment_status;
+
             db.prepare(`
                 UPDATE orders
-                SET status = ?
+                SET status = ?,
+                    payment_status = ?
                 WHERE id = ?
-            `).run(status, orderId);
+            `).run(status, nextPaymentStatus, orderId);
 
             return status;
         });
@@ -530,13 +555,17 @@ const updateOrderStatus = (req, res) => {
     } catch (error) {
         console.error('Update order status error:', error);
 
-        const isClientError =
-            error.message === 'Order not found.' ||
-            error.message.startsWith('Cannot change order status');
+        const statusCode = error.message === 'Order not found.'
+            ? 404
+            : error.message.startsWith('Cannot change order status')
+                ? 400
+                : 500;
 
-        res.status(isClientError ? 400 : 500).json({
+        res.status(statusCode).json({
             success: false,
-            message: error.message
+            message: statusCode < 500
+                ? error.message
+                : 'Unable to update order status.'
         });
     }
 };

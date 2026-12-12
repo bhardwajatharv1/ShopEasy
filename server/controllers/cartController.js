@@ -18,23 +18,33 @@ const getCartId = (userId) => {
     return cart.id;
 };
 
+function parsePositiveInt(value) {
+    if (typeof value === 'number') {
+        return Number.isInteger(value) && value > 0 ? value : null;
+    }
+    if (typeof value === 'string' && /^[1-9]\d*$/.test(value.trim())) {
+        return Number(value.trim());
+    }
+    return null;
+}
+
 // Add a product to cart
 const addToCart = (req, res) => {
     try {
         const userId = req.user.id;
-        const productId = Number(req.body.productId);
+        const productId = parsePositiveInt(req.body.productId);
         const quantity = req.body.quantity === undefined
             ? 1
-            : Number(req.body.quantity);
+            : parsePositiveInt(req.body.quantity);
 
-        if (!Number.isInteger(productId) || productId <= 0) {
+        if (!productId) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid product ID.'
             });
         }
 
-        if (!Number.isInteger(quantity) || quantity <= 0) {
+        if (!quantity) {
             return res.status(400).json({
                 success: false,
                 message: 'Quantity must be a positive integer.'
@@ -154,17 +164,17 @@ const getCart = (req, res) => {
 const updateCartItem = (req, res) => {
     try {
         const userId = req.user.id;
-        const cartItemId = Number(req.params.id);
-        const quantity = Number(req.body.quantity);
+        const cartItemId = parsePositiveInt(req.params.id);
+        const quantity = parsePositiveInt(req.body.quantity);
 
-        if (!Number.isInteger(cartItemId) || cartItemId <= 0) {
+        if (!cartItemId) {
             return res.status(400).json({
                 success: false,
                 message: 'Invalid cart item ID.'
             });
         }
 
-        if (!Number.isInteger(quantity) || quantity <= 0) {
+        if (!quantity) {
             return res.status(400).json({
                 success: false,
                 message: 'Quantity must be a positive integer.'

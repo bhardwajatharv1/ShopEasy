@@ -2,14 +2,54 @@
 const db = require('./db');
 const bcrypt = require('bcryptjs');
 const readline = require('readline');
+const { Writable } = require('stream');
+
+let muted = false;
+const mutableStdout = new Writable({
+    write(chunk, encoding, callback) {
+        if (!muted) {
+            process.stdout.write(chunk, encoding);
+        }
+        callback();
+    }
+});
 
 const rl = readline.createInterface({
     input: process.stdin,
-    output: process.stdout
+    output: mutableStdout,
+    terminal: Boolean(process.stdin.isTTY)
 });
 
-rl.question('Enter a new admin password: ', async (password) => {
+function askQuestion(promptText, hideInput = false) {
+    return new Promise((resolve) => {
+        if (hideInput) {
+            process.stdout.write(promptText);
+            muted = true;
+            rl.question('', (answer) => {
+                muted = false;
+                process.stdout.write('\n');
+                resolve(answer);
+            });
+        } else {
+            rl.question(promptText, resolve);
+        }
+    });
+}
+
+(async () => {
     try {
+        const nameInput = (await askQuestion('Admin name (default: Atharv Admin): ')).trim();
+        const emailInput = (await askQuestion('Admin email (default: atharv.admin@example.com): ')).trim().toLowerCase();
+        const password = await askQuestion('Enter a new admin password (min 8 chars): ', true);
+
+        const adminName = nameInput || 'Atharv Admin';
+        const adminEmail = emailInput || 'atharv.admin@example.com';
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+            console.log('Please enter a valid email address.');
+            return;
+        }
+
         if (password.length < 8) {
             console.log('Password must be at least 8 characters.');
             return;
@@ -17,7 +57,7 @@ rl.question('Enter a new admin password: ', async (password) => {
 
         const existing = db.prepare(
             'SELECT id FROM users WHERE email = ?'
-        ).get('atharv.admin@example.com');
+        ).get(adminEmail);
 
         if (existing) {
             console.log('Admin account already exists. No changes made.');
@@ -30,21 +70,20 @@ rl.question('Enter a new admin password: ', async (password) => {
             INSERT INTO users (name, email, password, role)
             VALUES (?, ?, ?, ?)
         `).run(
-            'Atharv Admin',
-            'atharv.admin@example.com',
+            adminName,
+            adminEmail,
             hashedPassword,
             'admin'
         );
 
         console.log('Admin account created successfully!');
         console.log('Admin ID:', result.lastInsertRowid);
-        console.log('Email: atharv.admin@example.com');
+        console.log('Email:', adminEmail);
         console.log('Role: admin');
-
     } catch (error) {
         console.error('Error:', error.message);
     } finally {
         db.close();
         rl.close();
     }
-});
+})();

@@ -12,7 +12,8 @@ let updatingOrder = false;
 
 // Allowed order status transitions
 const validTransitions = {
-    Pending: ['Processing', 'Cancelled'],
+    Placed: ['Processing', 'Shipped', 'Cancelled'],
+    Pending: ['Processing', 'Shipped', 'Cancelled'],
     Processing: ['Shipped', 'Cancelled'],
     Shipped: ['Delivered'],
     Delivered: [],
@@ -23,21 +24,6 @@ const validTransitions = {
 // Validate order IDs
 function isValidOrderId(orderId) {
     return /^[1-9]\d*$/.test(String(orderId));
-}
-
-
-// Format order date safely
-function formatOrderDate(dateValue) {
-
-    if (!dateValue) return 'Not available';
-
-    const date = new Date(dateValue);
-
-    if (Number.isNaN(date.getTime())) {
-        return 'Not available';
-    }
-
-    return date.toLocaleString('en-IN');
 }
 
 
@@ -114,6 +100,11 @@ async function loadOrderDetails() {
                 <p>
                     <strong>Payment Method:</strong>
                     ${escapeHTML(order.payment_method || 'Not available')}
+                </p>
+
+                <p>
+                    <strong>Payment Status:</strong>
+                    ${escapeHTML(formatPaymentStatus(order.payment_status))}
                 </p>
 
                 <hr>

@@ -30,7 +30,7 @@ async function loadOrders() {
 
                 <p>
                     Date:
-                    ${escapeHTML(order.created_at || 'Not available')}
+                    ${escapeHTML(formatOrderDate(order.created_at))}
                 </p>
 
                 <p>
@@ -62,7 +62,7 @@ async function loadOrders() {
                         View Details
                     </a>
 
-                    ${order.status === 'Pending' ? `
+                    ${order.status === 'Pending' || order.status === 'Placed' ? `
                         <button
                             class="btn"
                             style="background:#dc3545;margin-left:8px;"

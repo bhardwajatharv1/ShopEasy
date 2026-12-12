@@ -199,6 +199,7 @@ async function updateQuantity(cartItemId, stock) {
         alert(response.message || 'Cart updated successfully.');
 
         await loadCart();
+        updateCartBadge();
 
     } catch (error) {
 
@@ -235,6 +236,7 @@ async function removeItem(cartItemId) {
         alert(response.message || 'Product removed from cart.');
 
         await loadCart();
+        updateCartBadge();
 
     } catch (error) {
 

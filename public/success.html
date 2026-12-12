@@ -69,13 +69,19 @@
         document.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             const orderId = params.get('id');
+            const method = params.get('method');
             const container = document.getElementById('order-information');
+
+            const isOnline = method === 'razorpay';
+            const paymentLabel = isOnline ? 'Online (Razorpay)' : 'Cash on Delivery';
+            const paymentStatusLabel = isOnline ? 'Paid' : 'Pending (Pay on Delivery)';
 
             if (orderId && /^\d+$/.test(orderId) && Number(orderId) > 0) {
                 container.innerHTML = `
                     <div class="alert alert-success">
                         <h3>Order ID: #${escapeHTML(orderId)}</h3>
-                        <p>Payment Method: Cash on Delivery</p>
+                        <p>Payment Method: ${escapeHTML(paymentLabel)}</p>
+                        <p>Payment Status: ${escapeHTML(paymentStatusLabel)}</p>
                         <p>Order Status: Pending</p>
                     </div>
                 `;
