@@ -13,6 +13,9 @@ server/shopeasy.db-*
 server/shopeasy.db.*
 *.backup-*
 
+# Uploaded media files
+public/uploads/
+
 # Logs
 *.log
 npm-debug.log*
@@ -25,3 +28,6 @@ Thumbs.db
 # Local backup files
 public/css/style.backup.css
 server/make-admin.js
+# Incomplete browser downloads and temporary media
+*.crdownload
+*.tmp

@@ -8,6 +8,7 @@ const { protect, adminOnly } = require('../middleware/auth');
 const {
     getAllProducts,
     getProductById,
+    getTopSellingProducts,
     createProduct,
     updateProduct,
     deleteProduct
@@ -15,6 +16,9 @@ const {
 
 // GET /api/products
 router.get('/', getAllProducts);
+
+// GET /api/products/top-selling (must be before /:id)
+router.get('/top-selling', getTopSellingProducts);
 
 // GET /api/products/:id
 router.get('/:id', getProductById);

@@ -1,30 +1,52 @@
 {
   "info": {
-    "name": "ShopEasy Ecommerce API",
-    "description": "Complete Postman collection for ShopEasy (Customer, Seller, Admin, Super Admin, Wishlist, Reviews, and Payments). Configure environment variables before running.",
+    "name": "ShopEasy REST API (Current Three-Role Architecture)",
+    "description": "Postman collection matching the currently registered ShopEasy API routes. Roles: customer and admin; public browsing is available without login. Configure baseUrl and obtain customerToken/adminToken by running the login requests. Razorpay requests require server-side credentials.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" },
-    { "key": "customerToken", "value": "" },
-    { "key": "sellerToken", "value": "" },
-    { "key": "adminToken", "value": "" },
-    { "key": "superAdminToken", "value": "" },
-    { "key": "productId", "value": "1" },
-    { "key": "categoryId", "value": "1" },
-    { "key": "orderId", "value": "1" },
-    { "key": "cartItemId", "value": "1" },
-    { "key": "reviewId", "value": "1" },
-    { "key": "sellerId", "value": "2" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "categoryId",
+      "value": "1"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "cartItemId",
+      "value": "1"
+    },
+    {
+      "key": "reviewId",
+      "value": "1"
+    }
   ],
   "item": [
     {
-      "name": "1. Health & Auth",
+      "name": "1. Health, Authentication & Profile",
       "item": [
         {
           "name": "Health Check",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{baseUrl}}/api/health"
           }
         },
@@ -32,56 +54,142 @@
           "name": "Register Customer",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"customer.demo@example.com\",\n  \"password\": \"replace_with_test_password\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/register"
+              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"customer.demo@example.com\",\n  \"password\": \"replace_with_test_password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Login Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer.demo@example.com\",\n  \"password\": \"replace_with_test_password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const res = pm.response.json();",
-                  "if (res.token) { pm.collectionVariables.set('customerToken', res.token); }"
-                ],
-                "type": "text/javascript"
+                  "if (res.token) pm.collectionVariables.set('customerToken', res.token);"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"customer.demo@example.com\",\n  \"password\": \"replace_with_test_password\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/login"
-          }
+          ]
         },
         {
-          "name": "Register Seller",
+          "name": "Login Admin",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Demo Seller\",\n  \"store_name\": \"Demo Store\",\n  \"email\": \"seller.demo@example.com\",\n  \"password\": \"replace_with_test_password\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/register-seller"
-          }
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"replace_with_admin_password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('adminToken', res.token);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get Profile",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/profile"
+          }
+        },
+        {
+          "name": "Get Current User (Alias)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Customer\",\n  \"address\": \"42 MG Road, Bengaluru\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
@@ -90,16 +198,34 @@
       "name": "2. Products & Categories",
       "item": [
         {
-          "name": "List Products (Paginated & Filtered)",
+          "name": "List Products",
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/products?page=1&limit=8&sort=price_asc"
+            "header": [],
+            "url": "{{baseUrl}}/api/products?page=1&limit=8&sort=newest"
+          }
+        },
+        {
+          "name": "Search and Filter Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products?search=wireless&category={{categoryId}}&minPrice=100&maxPrice=5000&sort=price_asc&page=1&limit=8"
+          }
+        },
+        {
+          "name": "List Top-Selling Products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/products/top-selling"
           }
         },
         {
           "name": "Get Product Details",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{baseUrl}}/api/products/{{productId}}"
           }
         },
@@ -107,7 +233,146 @@
           "name": "List Categories",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "Get Category Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Admin Create Product (Alias)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB-C Hub\",\n  \"description\": \"7-in-1 aluminum USB-C hub.\",\n  \"price\": 1599,\n  \"stock\": 20,\n  \"image\": \"/images/usb-c-hub.png\",\n  \"images\": [\n    \"/images/usb-c-hub.png\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Update Product (Alias)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB-C Hub Updated\",\n  \"description\": \"Updated product description.\",\n  \"price\": 1699,\n  \"stock\": 18,\n  \"image\": \"/images/usb-c-hub.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Delete Product (Alias)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Admin Create Category (Alias)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Accessories\",\n  \"description\": \"Accessories and add-ons\",\n  \"image\": \"/images/accessories.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Update Category (Alias)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Accessories Updated\",\n  \"description\": \"Updated category description\",\n  \"image\": \"/images/accessories.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Delete Category (Alias)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/categories/{{categoryId}}"
           }
         }
       ]
@@ -119,7 +384,12 @@
           "name": "Get Cart",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/cart"
           }
         },
@@ -128,28 +398,63 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/cart",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productId\": 1,\n  \"quantity\": 1\n}"
-            },
-            "url": "{{baseUrl}}/api/cart"
+              "raw": "{\n  \"productId\": 1,\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "Update Cart Item",
+          "name": "Update Cart Item Quantity",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/cart/{{cartItemId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"quantity\": 2\n}"
-            },
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove Cart Item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/cart/{{cartItemId}}"
           }
         },
@@ -157,7 +462,12 @@
           "name": "Get Wishlist",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/wishlist"
           }
         },
@@ -166,21 +476,37 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/wishlist",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productId\": 1\n}"
-            },
-            "url": "{{baseUrl}}/api/wishlist"
+              "raw": "{\n  \"productId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Remove from Wishlist",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/wishlist/{{productId}}"
           }
         }
@@ -190,25 +516,41 @@
       "name": "4. Orders & Payments",
       "item": [
         {
-          "name": "Place COD Order (Structured Shipping)",
+          "name": "Place COD Order",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/orders",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shipping_name\": \"Aarav Sharma\",\n  \"shipping_phone\": \"9876543210\",\n  \"shipping_street\": \"42 MG Road, Indiranagar\",\n  \"shipping_city\": \"Bengaluru\",\n  \"shipping_state\": \"Karnataka\",\n  \"shipping_pincode\": \"560038\"\n}"
-            },
-            "url": "{{baseUrl}}/api/orders"
+              "raw": "{\n  \"shipping_name\": \"Aarav Sharma\",\n  \"shipping_phone\": \"9876543210\",\n  \"shipping_street\": \"42 MG Road, Indiranagar\",\n  \"shipping_city\": \"Bengaluru\",\n  \"shipping_state\": \"Karnataka\",\n  \"shipping_pincode\": \"560038\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
           "name": "Get My Orders",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders"
           }
         },
@@ -216,7 +558,12 @@
           "name": "Get Order Details",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders/{{orderId}}"
           }
         },
@@ -224,15 +571,25 @@
           "name": "Cancel Pending Order",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel"
           }
         },
         {
-          "name": "Get Payment Config",
+          "name": "Get Payment Configuration",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/payments/config"
           }
         },
@@ -241,14 +598,25 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/payments/razorpay/create-order",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shipping_name\": \"Aarav Sharma\",\n  \"shipping_phone\": \"9876543210\",\n  \"shipping_street\": \"42 MG Road, Indiranagar\",\n  \"shipping_city\": \"Bengaluru\",\n  \"shipping_state\": \"Karnataka\",\n  \"shipping_pincode\": \"560038\"\n}"
-            },
-            "url": "{{baseUrl}}/api/payments/razorpay/create-order"
+              "raw": "{\n  \"shipping_name\": \"Aarav Sharma\",\n  \"shipping_phone\": \"9876543210\",\n  \"shipping_street\": \"42 MG Road, Indiranagar\",\n  \"shipping_city\": \"Bengaluru\",\n  \"shipping_state\": \"Karnataka\",\n  \"shipping_pincode\": \"560038\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -256,25 +624,63 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/payments/razorpay/verify",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"razorpay_order_id\": \"replace_with_provider_order_id\",\n  \"razorpay_payment_id\": \"replace_with_provider_payment_id\",\n  \"razorpay_signature\": \"replace_with_hmac_signature\"\n}"
-            },
-            "url": "{{baseUrl}}/api/payments/razorpay/verify"
+              "raw": "{\n  \"razorpay_order_id\": \"replace_with_provider_order_id\",\n  \"razorpay_payment_id\": \"replace_with_provider_payment_id\",\n  \"razorpay_signature\": \"replace_with_provider_signature\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mark Razorpay Payment Failed or Cancelled",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/payments/razorpay/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"razorpay_order_id\": \"replace_with_provider_order_id\",\n  \"status\": \"failed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         }
       ]
     },
     {
-      "name": "5. Reviews",
+      "name": "5. Reviews & Ratings",
       "item": [
         {
           "name": "Get Product Reviews",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{baseUrl}}/api/reviews/product/{{productId}}"
           }
         },
@@ -282,7 +688,12 @@
           "name": "Check Review Eligibility",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/reviews/eligibility/{{productId}}"
           }
         },
@@ -291,87 +702,95 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/reviews",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"productId\": 1,\n  \"rating\": 5,\n  \"comment\": \"Great sound quality and comfortable fit!\"\n}"
-            },
-            "url": "{{baseUrl}}/api/reviews"
-          }
-        }
-      ]
-    },
-    {
-      "name": "6. Seller Portal",
-      "item": [
-        {
-          "name": "Seller Dashboard",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{sellerToken}}" }],
-            "url": "{{baseUrl}}/api/seller/dashboard"
-          }
-        },
-        {
-          "name": "Create Seller Product",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{sellerToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"Seller Wireless Earbuds\",\n  \"description\": \"Compact earbuds with charging case.\",\n  \"price\": 1499,\n  \"stock\": 15\n}"
-            },
-            "url": "{{baseUrl}}/api/seller/products"
-          }
-        },
-        {
-          "name": "Seller Orders",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{sellerToken}}" }],
-            "url": "{{baseUrl}}/api/seller/orders"
-          }
-        }
-      ]
-    },
-    {
-      "name": "7. Admin Workflow",
-      "item": [
-        {
-          "name": "Login Admin",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const res = pm.response.json();",
-                  "if (res.token) { pm.collectionVariables.set('adminToken', res.token); }"
-                ],
-                "type": "text/javascript"
+              "raw": "{\n  \"productId\": 1,\n  \"rating\": 5,\n  \"comment\": \"Great quality and value!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"replace_with_admin_password\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/login"
           }
         },
+        {
+          "name": "Update Own Review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Updated review text.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete Own Review or Admin Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reviews/{{reviewId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Admin Dashboard & Management",
+      "item": [
         {
           "name": "Admin Dashboard",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "Admin Statistics Alias",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stats"
           }
         },
         {
@@ -379,73 +798,302 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/admin/products",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB-C Hub\",\n  \"description\": \"7-in-1 aluminum USB-C hub.\",\n  \"price\": 1599,\n  \"stock\": 20,\n  \"image\": \"https://placehold.co/400x300?text=USB-C+Hub\"\n}"
-            },
-            "url": "{{baseUrl}}/api/admin/products"
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB-C Hub\",\n  \"description\": \"7-in-1 aluminum USB-C hub.\",\n  \"price\": 1599,\n  \"stock\": 20,\n  \"image\": \"/images/usb-c-hub.png\",\n  \"images\": [\n    \"/images/usb-c-hub.png\"\n  ],\n  \"video_url\": null,\n  \"is_top_selling\": false,\n  \"top_selling_order\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "Admin Update Order Status",
+          "name": "Admin Update Product",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"Shipped\"\n}"
-            },
-            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/status"
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"USB-C Hub Updated\",\n  \"description\": \"Updated product description.\",\n  \"price\": 1699,\n  \"stock\": 18,\n  \"image\": \"/images/usb-c-hub.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
-          "name": "Admin Moderate Reviews",
+          "name": "Admin Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Admin Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/categories",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Accessories\",\n  \"description\": \"Accessories and add-ons\",\n  \"image\": \"/images/accessories.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/categories/{{categoryId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Accessories Updated\",\n  \"description\": \"Updated category description\",\n  \"image\": \"/images/accessories.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/categories/{{categoryId}}"
+          }
+        },
+        {
+          "name": "Admin List All Orders",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders"
+          }
+        },
+        {
+          "name": "Admin Get Order Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "Admin Update Order Status (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Shipped\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin Update Order Status (PATCH Alias)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Shipped\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Admin List Reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/admin/reviews"
           }
-        }
-      ]
-    },
-    {
-      "name": "8. Super Admin Workflow",
-      "item": [
-        {
-          "name": "Super Admin Dashboard",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{superAdminToken}}" }],
-            "url": "{{baseUrl}}/api/super-admin/dashboard"
-          }
         },
         {
-          "name": "List Users & Sellers",
+          "name": "Admin Delete Review",
           "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{superAdminToken}}" }],
-            "url": "{{baseUrl}}/api/super-admin/users?role=seller&status=pending"
-          }
-        },
-        {
-          "name": "Approve Seller",
-          "request": {
-            "method": "PUT",
+            "method": "DELETE",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{superAdminToken}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
             ],
+            "url": "{{baseUrl}}/api/admin/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Upload Product Images (1–4 files)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/uploads/products",
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"account_status\": \"active\"\n}"
-            },
-            "url": "{{baseUrl}}/api/super-admin/sellers/{{sellerId}}/status"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "images",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Product Demo Video (MP4)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/uploads/products/video",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "video",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Category Image",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/uploads/categories",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
           }
         }
       ]

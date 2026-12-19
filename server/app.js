@@ -74,8 +74,6 @@ const cartRoutes = require('./routes/cart');
 const orderRoutes = require('./routes/orders');
 const wishlistRoutes = require('./routes/wishlist');
 const reviewRoutes = require('./routes/reviews');
-const sellerRoutes = require('./routes/seller');
-const superAdminRoutes = require('./routes/superAdmin');
 const paymentRoutes = require('./routes/payments');
 
 // Authentication middleware
@@ -90,8 +88,6 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reviews', reviewRoutes);
-app.use('/api/seller', sellerRoutes);
-app.use('/api/super-admin', superAdminRoutes);
 app.use('/api/payments', paymentRoutes);
 
 const db = require('./db');

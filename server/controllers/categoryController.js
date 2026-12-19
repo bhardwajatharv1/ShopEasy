@@ -1,14 +1,23 @@
 
 const db = require('../db');
+const { validateProductImage } = require('./productController');
+const { safeRemoveUploadedFile } = require('../utils/uploadCleanup');
+
+function hasCategoryImageColumn() {
+    return db.prepare('PRAGMA table_info(categories)').all().some((c) => c.name === 'image');
+}
 
 // Get all categories
 const getAllCategories = (req, res) => {
     try {
+        const imageSelect = hasCategoryImageColumn() ? 'categories.image,' : '';
+
         const categories = db.prepare(`
             SELECT
                 categories.id,
                 categories.name,
                 categories.description,
+                ${imageSelect}
                 COUNT(products.id) AS product_count,
                 COALESCE(SUM(products.stock), 0) AS total_stock
             FROM categories
@@ -16,7 +25,7 @@ const getAllCategories = (req, res) => {
                 ON categories.id = products.category_id
             GROUP BY categories.id
             ORDER BY categories.id ASC
-        `).all();
+        `).all().map((c) => ({ ...c, image: c.image || null }));
 
         res.status(200).json({
             success: true,
@@ -46,11 +55,14 @@ const getCategoryById = (req, res) => {
             });
         }
 
+        const imageSelect = hasCategoryImageColumn() ? 'categories.image,' : '';
+
         const category = db.prepare(`
             SELECT
                 categories.id,
                 categories.name,
                 categories.description,
+                ${imageSelect}
                 COUNT(products.id) AS product_count,
                 COALESCE(SUM(products.stock), 0) AS total_stock
             FROM categories
@@ -69,7 +81,7 @@ const getCategoryById = (req, res) => {
 
         res.status(200).json({
             success: true,
-            category
+            category: { ...category, image: category.image || null }
         });
 
     } catch (error) {
@@ -85,7 +97,7 @@ const getCategoryById = (req, res) => {
 // Create category (Admin)
 const createCategory = (req, res) => {
     try {
-        const { name, description } = req.body;
+        const { name, description, image } = req.body;
 
         if (
             typeof name !== 'string' ||
@@ -96,6 +108,14 @@ const createCategory = (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'Category name and description are required.'
+            });
+        }
+
+        const imageCheck = validateProductImage(image);
+        if (!imageCheck.valid) {
+            return res.status(400).json({
+                success: false,
+                message: imageCheck.message
             });
         }
 
@@ -111,10 +131,15 @@ const createCategory = (req, res) => {
             });
         }
 
-        const result = db.prepare(`
-            INSERT INTO categories (name, description)
-            VALUES (?, ?)
-        `).run(name.trim(), description.trim());
+        const result = hasCategoryImageColumn()
+            ? db.prepare(`
+                INSERT INTO categories (name, description, image)
+                VALUES (?, ?, ?)
+            `).run(name.trim(), description.trim(), imageCheck.value)
+            : db.prepare(`
+                INSERT INTO categories (name, description)
+                VALUES (?, ?)
+            `).run(name.trim(), description.trim());
 
         const category = db.prepare(`
             SELECT * FROM categories WHERE id = ?
@@ -123,7 +148,7 @@ const createCategory = (req, res) => {
         res.status(201).json({
             success: true,
             message: 'Category created successfully.',
-            category
+            category: { ...category, image: category.image || null }
         });
 
     } catch (error) {
@@ -148,7 +173,7 @@ const updateCategory = (req, res) => {
             });
         }
 
-        const { name, description } = req.body;
+        const { name, description, image } = req.body;
 
         if (
             typeof name !== 'string' ||
@@ -162,8 +187,16 @@ const updateCategory = (req, res) => {
             });
         }
 
+        const imageCheck = validateProductImage(image);
+        if (!imageCheck.valid) {
+            return res.status(400).json({
+                success: false,
+                message: imageCheck.message
+            });
+        }
+
         const existingCategory = db.prepare(`
-            SELECT id FROM categories WHERE id = ?
+            SELECT * FROM categories WHERE id = ?
         `).get(categoryId);
 
         if (!existingCategory) {
@@ -185,20 +218,32 @@ const updateCategory = (req, res) => {
             });
         }
 
-        db.prepare(`
-            UPDATE categories
-            SET name = ?, description = ?
-            WHERE id = ?
-        `).run(name.trim(), description.trim(), categoryId);
+        if (hasCategoryImageColumn()) {
+            db.prepare(`
+                UPDATE categories
+                SET name = ?, description = ?, image = ?
+                WHERE id = ?
+            `).run(name.trim(), description.trim(), imageCheck.value, categoryId);
+        } else {
+            db.prepare(`
+                UPDATE categories
+                SET name = ?, description = ?
+                WHERE id = ?
+            `).run(name.trim(), description.trim(), categoryId);
+        }
 
         const updatedCategory = db.prepare(`
             SELECT * FROM categories WHERE id = ?
         `).get(categoryId);
 
+        if (existingCategory.image && existingCategory.image !== updatedCategory.image) {
+            safeRemoveUploadedFile(db, existingCategory.image);
+        }
+
         res.status(200).json({
             success: true,
             message: 'Category updated successfully.',
-            category: updatedCategory
+            category: { ...updatedCategory, image: updatedCategory.image || null }
         });
 
     } catch (error) {
@@ -224,7 +269,7 @@ const deleteCategory = (req, res) => {
         }
 
         const category = db.prepare(`
-            SELECT id FROM categories WHERE id = ?
+            SELECT * FROM categories WHERE id = ?
         `).get(categoryId);
 
         if (!category) {
@@ -250,6 +295,10 @@ const deleteCategory = (req, res) => {
         db.prepare(`
             DELETE FROM categories WHERE id = ?
         `).run(categoryId);
+
+        if (category.image) {
+            safeRemoveUploadedFile(db, category.image);
+        }
 
         res.status(200).json({
             success: true,

@@ -181,7 +181,7 @@ const login = async (req, res) => {
         if (user.account_status === 'rejected') {
             return res.status(403).json({
                 success: false,
-                message: 'Your seller application was rejected.'
+                message: 'Your account has been rejected.'
             });
         }
 
@@ -214,102 +214,5 @@ const login = async (req, res) => {
     }
 };
 
-// SELLER REGISTRATION (requires Super Admin approval before selling)
-const registerSeller = async (req, res) => {
-    try {
-        const { name, store_name, email, password } = req.body;
-
-        if (!name || !store_name || !email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: 'Name, store name, email and password are required.'
-            });
-        }
-
-        if (
-            typeof name !== 'string' ||
-            typeof store_name !== 'string' ||
-            typeof email !== 'string' ||
-            typeof password !== 'string'
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: 'Invalid input format.'
-            });
-        }
-
-        const cleanName = name.trim();
-        const cleanStoreName = store_name.trim();
-        const cleanEmail = email.trim().toLowerCase();
-
-        if (cleanName.length < 2 || cleanName.length > 80) {
-            return res.status(400).json({
-                success: false,
-                message: 'Name must be between 2 and 80 characters.'
-            });
-        }
-
-        if (cleanStoreName.length < 2 || cleanStoreName.length > 100) {
-            return res.status(400).json({
-                success: false,
-                message: 'Store name must be between 2 and 100 characters.'
-            });
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            return res.status(400).json({
-                success: false,
-                message: 'Please enter a valid email address.'
-            });
-        }
-
-        if (password.length < 6) {
-            return res.status(400).json({
-                success: false,
-                message: 'Password must contain at least 6 characters.'
-            });
-        }
-
-        const existingUser = db.prepare(
-            'SELECT id FROM users WHERE email = ?'
-        ).get(cleanEmail);
-
-        if (existingUser) {
-            return res.status(409).json({
-                success: false,
-                message: 'An account with this email already exists.'
-            });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 12);
-
-        const result = db.prepare(`
-            INSERT INTO users (name, email, password, role, account_status, store_name)
-            VALUES (?, ?, ?, 'seller', 'pending', ?)
-        `).run(cleanName, cleanEmail, hashedPassword, cleanStoreName);
-
-        const seller = db.prepare(`
-            SELECT id, name, email, role, account_status, store_name
-            FROM users
-            WHERE id = ?
-        `).get(Number(result.lastInsertRowid));
-
-        const token = generateToken(seller);
-
-        return res.status(201).json({
-            success: true,
-            message: 'Seller application submitted! Awaiting Super Admin approval.',
-            token,
-            user: seller
-        });
-    } catch (error) {
-        console.error('Seller registration error:', error.message);
-        return res.status(500).json({
-            success: false,
-            message: 'Server error during seller registration.'
-        });
-    }
-};
-
-module.exports = { register, registerSeller, login };
+module.exports = { register, login };
  

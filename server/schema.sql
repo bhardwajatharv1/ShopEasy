@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'customer'
-        CHECK(role IN ('customer', 'seller', 'admin', 'super_admin')),
+        CHECK(role IN ('customer', 'admin')),
     account_status TEXT NOT NULL DEFAULT 'active'
         CHECK(account_status IN ('pending', 'active', 'rejected', 'suspended')),
     store_name TEXT,
@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
-    description TEXT
+    description TEXT,
+    image TEXT
 );
 
 -- PRODUCTS TABLE
@@ -31,6 +32,12 @@ CREATE TABLE IF NOT EXISTS products (
     price REAL NOT NULL CHECK(price >= 0),
     stock INTEGER NOT NULL DEFAULT 0 CHECK(stock >= 0),
     image TEXT,
+    image_2 TEXT,
+    image_3 TEXT,
+    image_4 TEXT,
+    video_url TEXT,
+    is_top_selling INTEGER NOT NULL DEFAULT 0,
+    top_selling_order INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id),
     FOREIGN KEY (seller_id) REFERENCES users(id)

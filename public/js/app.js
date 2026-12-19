@@ -184,29 +184,7 @@ function requireLogin() {
 function requireAdmin() {
     const user = getUser();
 
-    if (!getToken() || !user || !['admin', 'super_admin'].includes(user.role)) {
-        window.location.href = '/login.html';
-        return false;
-    }
-
-    return true;
-}
-
-function requireSeller() {
-    const user = getUser();
-
-    if (!getToken() || !user || user.role !== 'seller') {
-        window.location.href = '/login.html';
-        return false;
-    }
-
-    return true;
-}
-
-function requireSuperAdmin() {
-    const user = getUser();
-
-    if (!getToken() || !user || user.role !== 'super_admin') {
+    if (!getToken() || !user || user.role !== 'admin') {
         window.location.href = '/login.html';
         return false;
     }
@@ -227,14 +205,8 @@ function updateNavbar() {
             <a href="/profile.html" title="View Profile"><span>Hi, ${escapeHTML(user.name)}</span></a>
             <a href="/wishlist.html">Wishlist</a>
             <a href="/orders.html">My Orders</a>
-            ${user.role === 'seller'
-                ? '<a href="/seller/index.html">Seller Panel</a>'
-                : ''}
-            ${['admin', 'super_admin'].includes(user.role)
+            ${user.role === 'admin'
                 ? '<a href="/admin/index.html">Admin</a>'
-                : ''}
-            ${user.role === 'super_admin'
-                ? '<a href="/super-admin/index.html">Super Admin</a>'
                 : ''}
             <a href="#" id="logout-link">Logout</a>
         `;
@@ -249,7 +221,6 @@ function updateNavbar() {
         authLinks.innerHTML = `
             <a href="/login.html">Login</a>
             <a href="/register.html">Register</a>
-            <a href="/seller/register.html">Sell on ShopEasy</a>
         `;
     }
 }

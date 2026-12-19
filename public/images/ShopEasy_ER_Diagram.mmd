@@ -1,0 +1,124 @@
+erDiagram
+    USERS ||--o{ PRODUCTS : "seller_id (schema FK)"
+    CATEGORIES ||--o{ PRODUCTS : "category_id"
+    USERS ||--o| CARTS : "user_id (unique)"
+    CARTS ||--o{ CART_ITEMS : "cart_id"
+    PRODUCTS ||--o{ CART_ITEMS : "product_id"
+    USERS ||--o{ ORDERS : "user_id"
+    ORDERS ||--o{ ORDER_ITEMS : "order_id"
+    PRODUCTS ||--o{ ORDER_ITEMS : "product_id (nullable)"
+    USERS ||--o{ WISHLISTS : "user_id"
+    PRODUCTS ||--o{ WISHLISTS : "product_id"
+    USERS ||--o{ REVIEWS : "user_id"
+    PRODUCTS ||--o{ REVIEWS : "product_id"
+    USERS ||--o{ PAYMENTS : "user_id"
+    ORDERS o|--o{ PAYMENTS : "order_id (nullable)"
+
+    USERS {
+        int id PK
+        text name
+        text email UK
+        text password
+        text role
+        text account_status
+        text store_name
+        text address
+        datetime created_at
+    }
+    CATEGORIES {
+        int id PK
+        text name UK
+        text description
+        text image
+    }
+    PRODUCTS {
+        int id PK
+        int category_id FK
+        int seller_id FK
+        text name
+        text description
+        real price
+        int stock
+        text image
+        text image_2
+        text image_3
+        text image_4
+        text video_url
+        int is_top_selling
+        int top_selling_order
+        datetime created_at
+    }
+    CARTS {
+        int id PK
+        int user_id FK,UK
+        datetime created_at
+    }
+    CART_ITEMS {
+        int id PK
+        int cart_id FK
+        int product_id FK
+        int quantity
+    }
+    ORDERS {
+        int id PK
+        int user_id FK
+        real total_amount
+        text status
+        text payment_method
+        text payment_status
+        text payment_provider
+        text provider_order_id
+        text provider_payment_id
+        text shipping_name
+        text shipping_phone
+        text shipping_street
+        text shipping_city
+        text shipping_state
+        text shipping_pincode
+        text shipping_address
+        datetime created_at
+    }
+    ORDER_ITEMS {
+        int id PK
+        int order_id FK
+        int product_id FK
+        text product_name
+        real price
+        int quantity
+    }
+    WISHLISTS {
+        int id PK
+        int user_id FK
+        int product_id FK
+        datetime created_at
+    }
+    REVIEWS {
+        int id PK
+        int product_id FK
+        int user_id FK
+        int rating
+        text comment
+        datetime created_at
+        datetime updated_at
+    }
+    PAYMENTS {
+        int id PK
+        int order_id FK
+        int user_id FK
+        text provider
+        text provider_order_id UK
+        text provider_payment_id UK
+        text provider_signature
+        real amount
+        text currency
+        text status
+        text shipping_name
+        text shipping_phone
+        text shipping_street
+        text shipping_city
+        text shipping_state
+        text shipping_pincode
+        text shipping_address
+        datetime created_at
+        datetime updated_at
+    }

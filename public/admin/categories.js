@@ -33,6 +33,81 @@ function showMessage(message, type = 'success') {
 }
 
 
+const MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_CAT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_CAT_EXT = /\.(jpe?g|png|webp)$/i;
+let selectedCategoryFile = null;
+let categoryPreviewObjectUrl = null;
+
+function clearCategoryObjectPreview() {
+    if (categoryPreviewObjectUrl) {
+        URL.revokeObjectURL(categoryPreviewObjectUrl);
+        categoryPreviewObjectUrl = null;
+    }
+}
+
+function updateCategoryImagePreview() {
+    const input = document.getElementById('image');
+    const preview = document.getElementById('preview-category-image');
+    const filenameEl = document.getElementById('filename-category-image');
+    if (!input || !preview) return;
+
+    if (selectedCategoryFile) {
+        clearCategoryObjectPreview();
+        categoryPreviewObjectUrl = URL.createObjectURL(selectedCategoryFile);
+        preview.src = categoryPreviewObjectUrl;
+        preview.style.display = 'block';
+        if (filenameEl) filenameEl.textContent = `Selected: ${selectedCategoryFile.name}`;
+        return;
+    }
+
+    clearCategoryObjectPreview();
+    if (filenameEl) filenameEl.textContent = '';
+    const url = safeImageURL(input.value.trim());
+    if (url) {
+        preview.src = url;
+        preview.style.display = 'block';
+    } else {
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+    }
+}
+
+document.getElementById('image')?.addEventListener('input', () => {
+    selectedCategoryFile = null;
+    updateCategoryImagePreview();
+});
+document.getElementById('browse-category-image')?.addEventListener('click', () => {
+    document.getElementById('file-category-image')?.click();
+});
+document.getElementById('file-category-image')?.addEventListener('change', (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!ALLOWED_CAT_TYPES.has(file.type) || !ALLOWED_CAT_EXT.test(file.name)) {
+        alert('Only JPG, JPEG, PNG, and WebP images are allowed.');
+        event.target.value = '';
+        return;
+    }
+    if (file.size > MAX_CATEGORY_IMAGE_BYTES) {
+        alert('Category image must be 5 MB or smaller.');
+        event.target.value = '';
+        return;
+    }
+    selectedCategoryFile = file;
+    updateCategoryImagePreview();
+});
+document.getElementById('preview-category-image')?.addEventListener('error', (event) => {
+    event.target.style.display = 'none';
+});
+document.getElementById('clear-category-image')?.addEventListener('click', () => {
+    const input = document.getElementById('image');
+    const fileInput = document.getElementById('file-category-image');
+    selectedCategoryFile = null;
+    if (fileInput) fileInput.value = '';
+    if (input) input.value = '';
+    updateCategoryImagePreview();
+});
+
 // Load all categories
 async function loadCategories() {
 
@@ -67,10 +142,15 @@ async function loadCategories() {
                 Number(category.total_stock) || 0
             );
 
+            const thumbUrl = safeImageURL(category.image);
+
             return `
                 <div class="card" style="margin-bottom:20px;">
 
-                    <h3>${escapeHTML(category.name)}</h3>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                        ${thumbUrl ? `<img src="${escapeHTML(thumbUrl)}" alt="${escapeHTML(category.name)}" class="admin-list-thumb" onerror="this.style.display='none'">` : ''}
+                        <h3 style="margin-bottom:0;">${escapeHTML(category.name)}</h3>
+                    </div>
 
                     <p>
                         <strong>ID:</strong> ${categoryId}
@@ -157,6 +237,8 @@ if (categoryForm) {
         const description =
             document.getElementById('description').value.trim();
 
+        const image = document.getElementById('image')?.value.trim() || '';
+
         if (!name || !description) {
             alert('Please enter category name and description.');
             return;
@@ -170,12 +252,23 @@ if (categoryForm) {
             return;
         }
 
-        const categoryData = {
-            name,
-            description
-        };
-
         try {
+            let finalImage = image || null;
+            if (selectedCategoryFile) {
+                const formData = new FormData();
+                formData.append('image', selectedCategoryFile);
+                const uploadRes = await apiRequest('/admin/uploads/categories', {
+                    method: 'POST',
+                    body: formData
+                });
+                finalImage = uploadRes.image || null;
+            }
+
+            const categoryData = {
+                name,
+                description,
+                image: finalImage
+            };
 
             let response;
 
@@ -243,6 +336,15 @@ async function editCategory(categoryId) {
 
         document.getElementById('description').value =
             category.description || '';
+
+        const imageInput = document.getElementById('image');
+        const fileInput = document.getElementById('file-category-image');
+        selectedCategoryFile = null;
+        if (fileInput) fileInput.value = '';
+        if (imageInput) {
+            imageInput.value = category.image || '';
+            updateCategoryImagePreview();
+        }
 
         document.getElementById('form-title').textContent =
             'Edit Category';
@@ -322,6 +424,10 @@ function resetForm() {
     document.getElementById('cancel-edit').style.display =
         'none';
 
+    selectedCategoryFile = null;
+    const fileInput = document.getElementById('file-category-image');
+    if (fileInput) fileInput.value = '';
+    updateCategoryImagePreview();
 }
 
 

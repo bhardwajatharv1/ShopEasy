@@ -7,6 +7,22 @@
 let currentProductPage = 1;
 const DEFAULT_PAGE_SIZE = 8;
 
+// Short description for product cards (listings only)
+function shortDescription(description, maxLength = 160) {
+    const text = String(description || '').replace(/\s+/g, ' ').trim();
+
+    if (!text) return '';
+    if (text.length <= maxLength) return text;
+
+    const sliced = text.slice(0, maxLength);
+    const lastSpace = sliced.lastIndexOf(' ');
+    const trimmed = lastSpace > maxLength * 0.6
+        ? sliced.slice(0, lastSpace)
+        : sliced;
+
+    return `${trimmed.replace(/[.,;:!?\-–—\s]+$/, '')}…`;
+}
+
 // Category image mapping
 const categoryImages = {
     'electronics': 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&q=85',
@@ -46,9 +62,12 @@ async function loadCategories() {
         }
 
         container.innerHTML = categories.map(category => {
-            const image = categoryImages[
+            const fallbackImage = categoryImages[
                 String(category.name).trim().toLowerCase()
             ] || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&q=85';
+
+            const customImage = safeImageURL(category.image);
+            const image = customImage || fallbackImage;
 
             return `
                 <a
@@ -59,9 +78,10 @@ async function loadCategories() {
                 >
                     <img
                         src="${escapeHTML(image)}"
+                        data-fallback-src="${escapeHTML(fallbackImage)}"
                         alt="${escapeHTML(category.name)}"
                         loading="lazy"
-                        onerror="this.style.display='none'"
+                        onerror="if (!this.dataset.usedFallback && this.dataset.fallbackSrc && this.src !== this.dataset.fallbackSrc) { this.dataset.usedFallback = '1'; this.src = this.dataset.fallbackSrc; } else { this.style.display='none'; }"
                     >
 
                     <div class="category-card-overlay"></div>
@@ -184,6 +204,60 @@ function renderPagination(currentPage, totalPages, totalProducts) {
 }
 
 
+// Shared product card markup (used by main grid and Top Selling)
+function renderProductCard(product, options = {}) {
+    const image = safeImageURL(product.image);
+    const productId = Number(product.id);
+    const stock = Number(product.stock) || 0;
+    const badge = options.showTopSellingBadge
+        ? '<span class="top-selling-badge">Top Seller</span>'
+        : '';
+
+    return `
+        <div class="product-card">
+            <img
+                src="${escapeHTML(image)}"
+                alt="${escapeHTML(product.name)}"
+                loading="lazy"
+                onerror="this.style.display='none'"
+            >
+            <div class="product-info">
+                ${badge}
+                <h3>${escapeHTML(product.name)}</h3>
+                <p class="product-card-description">
+                    ${escapeHTML(shortDescription(product.description))}
+                </p>
+                <p class="price">
+                    ${formatPrice(product.price)}
+                </p>
+                <p>
+                    Stock: ${stock}
+                </p>
+                <a
+                    href="/product.html?id=${encodeURIComponent(productId)}"
+                    class="btn btn-primary"
+                >
+                    View Details
+                </a>
+                <button
+                    class="btn"
+                    onclick="addToCart(${productId})"
+                    ${stock <= 0 || !Number.isInteger(productId) || productId <= 0 ? 'disabled' : ''}
+                >
+                    Add to Cart
+                </button>
+                <button
+                    class="btn btn-outline"
+                    onclick="addToWishlist(${productId})"
+                    ${!Number.isInteger(productId) || productId <= 0 ? 'disabled' : ''}
+                >
+                    ♡ Wishlist
+                </button>
+            </div>
+        </div>
+    `;
+}
+
 // Load products
 async function loadProducts() {
     const container = document.getElementById('product-list');
@@ -209,64 +283,9 @@ async function loadProducts() {
 
         renderPagination(activePage, totalPages, totalProducts);
 
-        container.innerHTML = products.map(product => {
-            // Validate image URL without double-escaping
-            const image = safeImageURL(product.image);
-
-            const productId = Number(product.id);
-            const stock = Number(product.stock) || 0;
-
-            return `
-                <div class="product-card">
-
-                    <img
-                        src="${escapeHTML(image)}"
-                        alt="${escapeHTML(product.name)}"
-                        loading="lazy"
-                        onerror="this.style.display='none'"
-                    >
-
-                    <div class="product-info">
-
-                        <h3>${escapeHTML(product.name)}</h3>
-
-                        <p>${escapeHTML(product.description || '')}</p>
-
-                        <p class="price">
-                            ${formatPrice(product.price)}
-                        </p>
-
-                        <p>
-                            Stock: ${stock}
-                        </p>
-
-                        <a
-                            href="/product.html?id=${encodeURIComponent(productId)}"
-                            class="btn btn-primary"
-                        >
-                            View Details
-                        </a>
-
-                        <button
-                            class="btn"
-                            onclick="addToCart(${productId})"
-                            ${stock <= 0 || !Number.isInteger(productId) || productId <= 0 ? 'disabled' : ''}
-                        >
-                            Add to Cart
-                        </button>
-
-                        <button
-                            class="btn btn-outline"
-                            onclick="addToWishlist(${productId})"
-                            ${!Number.isInteger(productId) || productId <= 0 ? 'disabled' : ''}
-                        >
-                            ♡ Wishlist
-                        </button>
-
-                    </div>
-                </div>
-            `;
-        }).join('');
+        container.innerHTML = products.map(product =>
+            renderProductCard(product)
+        ).join('');
 
         container.querySelectorAll('.category-card').forEach(card => {
             card.addEventListener('click', () => {
@@ -286,6 +305,38 @@ async function loadProducts() {
                 Unable to load products: ${escapeHTML(error.message)}
             </p>
         `;
+    }
+}
+
+
+// Load admin-curated Top Selling products
+async function loadTopSelling() {
+    const section = document.getElementById('top-selling-section');
+    const container = document.getElementById('top-selling-list');
+
+    if (!section || !container) return;
+
+    try {
+        const response = await apiRequest('/products/top-selling');
+        const products = Array.isArray(response.products) ? response.products : [];
+
+        if (!products.length) {
+            section.style.display = 'none';
+            container.innerHTML = '';
+            return;
+        }
+
+        container.innerHTML = products.map(product =>
+            renderProductCard(product, { showTopSellingBadge: true })
+        ).join('');
+
+        section.style.display = 'block';
+
+    } catch (error) {
+        // Keep the section hidden if the endpoint is unavailable.
+        section.style.display = 'none';
+        container.innerHTML = '';
+        console.error('Top selling products error:', error.message);
     }
 }
 
@@ -354,6 +405,7 @@ async function addToWishlist(productId) {
 // Initialize homepage
 document.addEventListener('DOMContentLoaded', () => {
     loadCategories();
+    loadTopSelling();
     loadProducts();
 
     const filterForm = document.getElementById('product-filters');

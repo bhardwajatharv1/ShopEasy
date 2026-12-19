@@ -99,11 +99,15 @@ button:disabled {
 }
 
 .logo {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    text-decoration: none;
+    white-space: nowrap;
     font-size: 28px;
     font-weight: 850;
     letter-spacing: -1px;
     color: var(--white);
-    white-space: nowrap;
 }
 
 .logo span {
@@ -715,7 +719,6 @@ tbody tr:last-child td {
     .logo {
         font-size: 25px;
     }
-
     .nav-links {
         gap: 12px;
     }
@@ -746,7 +749,7 @@ tbody tr:last-child td {
         padding: 10px 8px;
         font-size: 12px;
     }
-
+n
     .price {
         font-size: 18px !important;
     }
@@ -1337,7 +1340,7 @@ tbody tr:last-child td {
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
     gap: 55px;
-    align-items: center;
+    align-items: start;
     max-width: 1120px;
     margin: 45px auto 65px;
     padding: 32px;
@@ -1582,74 +1585,6 @@ tbody tr:last-child td {
     }
 }
 
-
-/* ========================================
-   ShopEasy - Ambient Headphone Animation
-======================================== */
-
-#product-details {
-    position: relative;
-    isolation: isolate;
-}
-
-/* Full-screen background animation layer */
-
-.headphone-assembly-background {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.headphone-assembly-sprite {
-    width: min(90vw, 900px);
-    aspect-ratio: 1.126;
-    max-height: 85vh;
-    background-image: url('/images/headphones-assembly.png');
-    background-repeat: no-repeat;
-    background-size: 300% 300%;
-    background-position: 0% 0%;
-    opacity: 0.20;
-    transition: background-position 0.08s linear;
-    filter: saturate(0.85);
-}
-
-/* Keep product details above the animation */
-
-.product-detail {
-    position: relative;
-    z-index: 1;
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
-}
-
-/* Mobile adjustments */
-
-@media (max-width: 600px) {
-    .headphone-assembly-sprite {
-        width: 110vw;
-        max-height: 65vh;
-        opacity: 0.14;
-    }
-
-    .product-detail {
-        background: rgba(255, 255, 255, 0.88);
-    }
-}
-
-/* Accessibility */
-
-@media (prefers-reduced-motion: reduce) {
-    .headphone-assembly-sprite {
-        background-position: 100% 100%;
-        transition: none;
-    }
-}
 
 /* ========================================
    ShopEasy - Product Image Reveal
@@ -2098,4 +2033,497 @@ tbody tr:last-child td {
     font-size: 11px;
     font-weight: 800;
     vertical-align: middle;
+}
+
+/* ========================================
+   ShopEasy - Multi-Image Product Gallery & Admin Image Previews
+======================================== */
+
+.product-detail-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.gallery-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(10, 11, 13, 0.14);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--primary);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    transition: background var(--transition), color var(--transition), transform var(--transition), box-shadow var(--transition);
+}
+
+.gallery-nav-btn:hover {
+    background: var(--primary);
+    color: var(--white);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.gallery-nav-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.gallery-nav-prev {
+    left: 12px;
+}
+
+.gallery-nav-next {
+    right: 12px;
+}
+
+.gallery-counter {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 3;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(10, 11, 13, 0.72);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    pointer-events: none;
+}
+
+.product-gallery-thumbs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.product-thumb-btn {
+    padding: 4px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    overflow: hidden;
+    aspect-ratio: 1;
+    transition: border-color var(--transition), transform var(--transition);
+}
+
+.product-thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.product-thumb-btn:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.product-thumb-btn.active {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(0, 166, 166, 0.25);
+}
+
+.admin-image-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.admin-image-slot {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #FBFCFD;
+}
+
+.admin-image-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.admin-image-input-row input {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.admin-file-name {
+    display: block;
+    margin-top: 6px;
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.admin-image-preview {
+    width: 100%;
+    max-width: 180px;
+    height: 120px;
+    object-fit: contain;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    padding: 4px;
+}
+
+.admin-list-thumb {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: #F6F8FA;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .admin-image-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .product-gallery-thumbs {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 600px) {
+    .gallery-nav-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 20px;
+    }
+
+    .gallery-nav-prev {
+        left: 8px;
+    }
+
+    .gallery-nav-next {
+        right: 8px;
+    }
+
+    .gallery-counter {
+        right: 8px;
+        bottom: 8px;
+        padding: 3px 8px;
+        font-size: 11px;
+    }
+}
+
+/* ========================================
+   ShopEasy - Short Descriptions, PDP Formatting,
+   Video Gallery & Swipe Transitions
+======================================== */
+
+/* Product cards: clamp description to ~3 lines as a safety net
+   (home.js also truncates the text before rendering) */
+.product-card-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 3.9em;
+}
+
+/* Product details page: preserve paragraph breaks in descriptions */
+.product-detail-description {
+    white-space: pre-line;
+}
+
+/* Gallery viewport & sliding track */
+.gallery-viewport {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.gallery-track {
+    display: flex;
+    width: 100%;
+    height: 400px;
+    transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+}
+
+.gallery-track.no-transition {
+    transition: none;
+}
+
+.gallery-slide {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+        radial-gradient(circle at center, #ffffff 0%, #f6f8fa 72%);
+}
+
+.gallery-slide .product-detail-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 28px;
+}
+
+.gallery-slide video.product-detail-image {
+    background: #0b0f14;
+    padding: 0;
+}
+
+.gallery-video-slide {
+    background: #0b0f14;
+}
+
+.gallery-video-slide video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #0b0f14;
+}
+
+/* Video thumbnail button */
+.product-thumb-btn.video-thumb {
+    position: relative;
+}
+
+.product-thumb-btn.video-thumb::after {
+    content: "\25B6";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(6, 35, 63, 0.35);
+    color: var(--white);
+    font-size: 22px;
+    border-radius: 4px;
+}
+
+.product-thumb-btn.video-thumb img {
+    filter: brightness(0.75);
+}
+
+/* Admin video upload preview */
+.admin-video-preview {
+    width: 100%;
+    max-width: 280px;
+    height: 160px;
+    object-fit: contain;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #0b0f14;
+    padding: 4px;
+}
+
+.admin-video-status {
+    display: block;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+/* Allow five thumbnails (4 images + video) to sit on one row */
+.product-gallery-thumbs {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
+@media (max-width: 800px) {
+    .gallery-track {
+        height: 310px;
+    }
+}
+
+@media (max-width: 480px) {
+    .gallery-track {
+        height: 245px;
+    }
+
+    .gallery-slide .product-detail-image {
+        padding: 15px;
+    }
+
+    .product-gallery-thumbs {
+        grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    }
+
+    .product-thumb-btn.video-thumb::after {
+        font-size: 16px;
+    }
+
+    .admin-video-preview {
+        max-width: 100%;
+        height: 140px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gallery-track {
+        transition: none !important;
+    }
+
+    .product-card-description {
+        display: block;
+        overflow: visible;
+        min-height: 0;
+    }
+}
+
+/* ========================================
+   ShopEasy - Star Rating, Top Selling & Grid
+======================================== */
+
+/* Interactive five-star review rating */
+.star-rating-label {
+    display: block;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.star-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.star-rating-star {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    font-size: 28px;
+    line-height: 1;
+    color: #CBD5E0;
+    cursor: pointer;
+    transition:
+        color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.star-rating-star:hover {
+    transform: scale(1.15);
+}
+
+.star-rating-star:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.star-rating-star.is-active,
+.star-rating-star.is-preview {
+    color: var(--gold);
+}
+
+.star-rating-star.is-preview:not(.is-active) {
+    color: #E8B84B;
+}
+
+.star-rating-hint {
+    display: block;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.review-card .review-card-top span {
+    letter-spacing: 1px;
+}
+
+/* Homepage product grid: exactly 4 columns on desktop */
+#product-list,
+#top-selling-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    #product-list,
+    #top-selling-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    #product-list,
+    #top-selling-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+    #product-list,
+    #top-selling-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Admin top-selling controls */
+.admin-top-selling-group {
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: #FBFCFD;
+}
+
+.admin-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+.admin-checkbox-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+/* Top selling badge on cards */
+.top-selling-badge {
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(217, 154, 43, 0.14);
+    color: #9A6A17;
+    border: 1px solid rgba(217, 154, 43, 0.4);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+
+/* PDP gallery viewport: hug the slide track exactly so prev/next buttons
+   and the counter stay centered on the image with no dead space */
+.product-detail-visual.gallery-viewport {
+    min-height: 0;
 }

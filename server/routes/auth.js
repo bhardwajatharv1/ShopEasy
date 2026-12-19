@@ -6,7 +6,6 @@ const router = express.Router();
 
 const {
     register,
-    registerSeller,
     login
 } = require('../controllers/authController');
 
@@ -36,7 +35,6 @@ const registerLimiter = rateLimit({
 
 // Registration with rate limiting
 router.post('/register', registerLimiter, register);
-router.post('/register-seller', registerLimiter, registerSeller);
 
 // Login with rate limiting
 router.post('/login', loginLimiter, login);

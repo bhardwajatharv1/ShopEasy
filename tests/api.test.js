@@ -11,6 +11,7 @@ const bcrypt = require('bcryptjs');
 
 const { runMigration } = require('../server/migrations/001_major_features');
 const { runShippingMigration } = require('../server/migrations/002_structured_shipping');
+const { runGalleryAndCategoryImageMigration } = require('../server/migrations/004_product_gallery_and_category_images');
 
 const VALID_SHIPPING = {
     shipping_name: 'Alice Customer',
@@ -33,9 +34,6 @@ const adminHash = bcrypt.hashSync('AdminPass123!', 10);
 initDb.prepare(
     "INSERT INTO users (name, email, password, role, account_status) VALUES ('Test Admin', 'admin@test.local', ?, 'admin', 'active')"
 ).run(adminHash);
-initDb.prepare(
-    "INSERT INTO users (name, email, password, role, account_status) VALUES ('Test SuperAdmin', 'superadmin@test.local', ?, 'super_admin', 'active')"
-).run(adminHash);
 initDb.close();
 
 process.env.NODE_ENV = 'test';
@@ -50,7 +48,6 @@ let baseUrl;
 let customerToken;
 let otherCustomerToken;
 let adminToken;
-let superAdminToken;
 let createdProductId;
 let createdCategoryId;
 let placedOrderId;
@@ -743,20 +740,9 @@ test('reviews require delivered purchase, prevent duplicates, enforce ownership,
     assert.equal(modDel.status, 200);
 });
 
-test('seller registration, super admin approval/suspension, and product ownership boundaries', async () => {
-    // Ordinary admin and customer cannot access super-admin routes
-    const adminSA = await api('/api/super-admin/dashboard', {
-        headers: { Authorization: `Bearer ${adminToken}` }
-    });
-    assert.equal(adminSA.status, 403);
-
-    const custSA = await api('/api/super-admin/dashboard', {
-        headers: { Authorization: `Bearer ${customerToken}` }
-    });
-    assert.equal(custSA.status, 403);
-
-    // Seller 1 & Seller 2 register (pending approval)
-    const s1Reg = await api('/api/auth/register-seller', {
+test('three-role architecture: seller/super-admin endpoints removed, admin-only catalog control', async () => {
+    // Seller registration endpoint no longer exists
+    const sellerReg = await api('/api/auth/register-seller', {
         method: 'POST',
         body: JSON.stringify({
             name: 'Seller One',
@@ -765,118 +751,56 @@ test('seller registration, super admin approval/suspension, and product ownershi
             password: 'Password123!'
         })
     });
-    assert.equal(s1Reg.status, 201);
-    assert.equal(s1Reg.body.user.account_status, 'pending');
-    const seller1Token = s1Reg.body.token;
-    const seller1Id = s1Reg.body.user.id;
+    assert.equal(sellerReg.status, 404);
 
-    const s2Reg = await api('/api/auth/register-seller', {
-        method: 'POST',
-        body: JSON.stringify({
-            name: 'Seller Two',
-            store_name: 'TwoStore',
-            email: 'seller2@test.local',
-            password: 'Password123!'
-        })
-    });
-    assert.equal(s2Reg.status, 201);
-    const seller2Token = s2Reg.body.token;
-    const seller2Id = s2Reg.body.user.id;
-
-    // Pending seller cannot create products
-    const pendingCreate = await api('/api/seller/products', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${seller1Token}` },
-        body: JSON.stringify({
-            category_id: 1,
-            name: 'Pending Product',
-            description: 'Should be blocked',
-            price: 500,
-            stock: 5
-        })
-    });
-    assert.equal(pendingCreate.status, 403);
-
-    // Super Admin logs in and approves both sellers
-    const saLogin = await api('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email: 'superadmin@test.local', password: 'AdminPass123!' })
-    });
-    assert.equal(saLogin.status, 200);
-    superAdminToken = saLogin.body.token;
-
-    for (const sid of [seller1Id, seller2Id]) {
-        const approve = await api(`/api/super-admin/sellers/${sid}/status`, {
-            method: 'PUT',
-            headers: { Authorization: `Bearer ${superAdminToken}` },
-            body: JSON.stringify({ account_status: 'active' })
+    // Seller and super-admin API namespaces are gone entirely
+    for (const route of [
+        '/api/seller/dashboard',
+        '/api/seller/products',
+        '/api/super-admin/dashboard',
+        '/api/super-admin/users',
+        '/api/super-admin/reviews'
+    ]) {
+        const res = await api(route, {
+            headers: { Authorization: `Bearer ${adminToken}` }
         });
-        assert.equal(approve.status, 200);
+        assert.equal(res.status, 404, `${route} should not exist`);
     }
 
-    // Seller 1 creates product with stock = 5 (NOT low stock) and stock = 4 (LOW stock)
-    const s1Create = await api('/api/seller/products', {
+    // Admin still fully controls catalog: create + delete a product
+    const adminProd = await api('/api/admin/products', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${seller1Token}` },
+        headers: { Authorization: `Bearer ${adminToken}` },
         body: JSON.stringify({
             category_id: 1,
-            name: 'Seller 1 Earbuds',
-            description: 'Wireless earbuds from Seller 1',
-            price: 999,
-            stock: 5
+            name: 'Admin Managed Product',
+            description: 'Created by admin',
+            price: 100,
+            stock: 3
         })
     });
-    assert.equal(s1Create.status, 201);
-    const s1ProductId = s1Create.body.product.id;
+    assert.equal(adminProd.status, 201);
+    const adminProdId = adminProd.body.product.id;
 
-    const s1Dash5 = await api('/api/seller/dashboard', {
-        headers: { Authorization: `Bearer ${seller1Token}` }
-    });
-    assert.equal(s1Dash5.status, 200);
-    assert.equal(s1Dash5.body.statistics.lowStock, 0);
-
-    await api('/api/seller/products', {
+    // Customer cannot manage products
+    const custProd = await api('/api/admin/products', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${seller1Token}` },
+        headers: { Authorization: `Bearer ${customerToken}` },
         body: JSON.stringify({
             category_id: 1,
-            name: 'Seller 1 Cable',
-            description: 'Low stock cable test',
-            price: 199,
-            stock: 4
-        })
-    });
-    const s1Dash4 = await api('/api/seller/dashboard', {
-        headers: { Authorization: `Bearer ${seller1Token}` }
-    });
-    assert.equal(s1Dash4.body.statistics.lowStock, 1);
-
-    // Seller 2 cannot modify Seller 1's product
-    const s2Tamper = await api(`/api/seller/products/${s1ProductId}`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${seller2Token}` },
-        body: JSON.stringify({
-            category_id: 1,
-            name: 'Hacked Name',
-            description: 'Hacked description',
-            price: 1,
+            name: 'Customer Product',
+            description: 'Should be blocked',
+            price: 100,
             stock: 1
         })
     });
-    assert.equal(s2Tamper.status, 403);
+    assert.equal(custProd.status, 403);
 
-    // Super Admin suspends Seller 1 -> existing JWT immediately blocked
-    const suspend = await api(`/api/super-admin/sellers/${seller1Id}/status`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${superAdminToken}` },
-        body: JSON.stringify({ account_status: 'suspended' })
+    const delProd = await api(`/api/admin/products/${adminProdId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
     });
-    assert.equal(suspend.status, 200);
-
-    const blockedAfterSuspend = await api('/api/seller/products', {
-        headers: { Authorization: `Bearer ${seller1Token}` }
-    });
-    assert.equal(blockedAfterSuspend.status, 403);
+    assert.equal(delProd.status, 200);
 });
 
 test('Razorpay payment config, order creation, HMAC verification, failure & duplicate protection', async () => {
@@ -972,15 +896,307 @@ test('Razorpay payment config, order creation, HMAC verification, failure & dupl
         const prodAfterReplay = await api('/api/products/4');
         assert.equal(prodAfterReplay.body.product.stock, 38);
 
-        // Super Admin paidOnlineValue must count ONLY Razorpay Paid orders (1198), excluding Delivered COD orders
-        const saDash = await api('/api/super-admin/dashboard', {
-            headers: { Authorization: `Bearer ${superAdminToken}` }
-        });
-        assert.equal(saDash.status, 200);
-        assert.equal(saDash.body.statistics.paidOnlineValue, 1198);
+        // paidOnlineValue must count ONLY Razorpay Paid orders (1198), excluding Delivered COD orders
+        const paidOnlineValue = require('../server/db')
+            .prepare(`SELECT COALESCE(SUM(total_amount), 0) AS total
+                      FROM orders
+                      WHERE payment_provider = 'razorpay'
+                        AND payment_status = 'Paid'
+                        AND status != 'Cancelled'`)
+            .get().total;
+        assert.equal(paidOnlineValue, 1198);
     } finally {
         global.fetch = originalFetch;
         delete process.env.RAZORPAY_KEY_ID;
         delete process.env.RAZORPAY_KEY_SECRET;
     }
+});
+
+test('multi-image product gallery (max 4), custom category images, and migration 004 idempotency', async () => {
+    // 1. Category creation with custom image & invalid scheme rejection
+    const badCatImg = await api('/api/admin/categories', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            name: 'BadImgCat',
+            description: 'Should fail',
+            image: 'javascript:alert(1)'
+        })
+    });
+    assert.equal(badCatImg.status, 400);
+
+    const catWithImg = await api('/api/admin/categories', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            name: 'Gallery Test Cat',
+            description: 'Category with custom image',
+            image: 'https://example.com/cat-banner.jpg'
+        })
+    });
+    assert.equal(catWithImg.status, 201);
+    assert.equal(catWithImg.body.category.image, 'https://example.com/cat-banner.jpg');
+    const galleryCatId = catWithImg.body.category.id;
+
+    // Remove custom category image -> reverts to null (fallback used on homepage)
+    const catImgRemoved = await api(`/api/admin/categories/${galleryCatId}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            name: 'Gallery Test Cat',
+            description: 'Category without custom image',
+            image: null
+        })
+    });
+    assert.equal(catImgRemoved.status, 200);
+    assert.equal(catImgRemoved.body.category.image, null);
+
+    // 2. Reject > 4 images array
+    const tooMany = await api('/api/admin/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: galleryCatId,
+            name: 'Too Many Images',
+            description: 'Should be rejected',
+            price: 499,
+            stock: 5,
+            images: [
+                'https://example.com/1.jpg',
+                'https://example.com/2.jpg',
+                'https://example.com/3.jpg',
+                'https://example.com/4.jpg',
+                'https://example.com/5.jpg'
+            ]
+        })
+    });
+    assert.equal(tooMany.status, 400);
+
+    // 3. Create product with 1 image (backward compatible)
+    const oneImg = await api('/api/admin/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: galleryCatId,
+            name: 'Single Image Product',
+            description: 'Only primary image provided',
+            price: 599,
+            stock: 10,
+            image: 'https://example.com/single.jpg'
+        })
+    });
+    assert.equal(oneImg.status, 201);
+    assert.deepEqual(oneImg.body.product.images, ['https://example.com/single.jpg']);
+
+    // 4. Create product with 4 images & edit to remove 2
+    const fourImg = await api('/api/admin/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: galleryCatId,
+            name: 'Four Image Product',
+            description: 'Full 4-slot gallery',
+            price: 1999,
+            stock: 8,
+            image: 'https://example.com/g1.jpg',
+            image_2: 'https://example.com/g2.jpg',
+            image_3: 'https://example.com/g3.jpg',
+            image_4: 'https://example.com/g4.jpg'
+        })
+    });
+    assert.equal(fourImg.status, 201);
+    assert.equal(fourImg.body.product.images.length, 4);
+    const fourProdId = fourImg.body.product.id;
+
+    const updatedTwoImg = await api(`/api/admin/products/${fourProdId}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: galleryCatId,
+            name: 'Four Image Product',
+            description: 'Now 2 images',
+            price: 1999,
+            stock: 8,
+            image: 'https://example.com/g1.jpg',
+            image_2: 'https://example.com/g2.jpg',
+            image_3: null,
+            image_4: null
+        })
+    });
+    assert.equal(updatedTwoImg.status, 200);
+    assert.deepEqual(updatedTwoImg.body.product.images, [
+        'https://example.com/g1.jpg',
+        'https://example.com/g2.jpg'
+    ]);
+
+    // Clean up test products & category
+    await api(`/api/admin/products/${oneImg.body.product.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    await api(`/api/admin/products/${fourProdId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    await api(`/api/admin/categories/${galleryCatId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+
+    // 5. Verify migration 004 idempotency on an isolated DB
+    const m4DbPath = path.join(tempDir, 'mig004-test.db');
+    const m4Init = new Database(m4DbPath);
+    m4Init.exec(`
+        CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, description TEXT);
+        CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER, name TEXT NOT NULL, description TEXT, price REAL NOT NULL, stock INTEGER NOT NULL DEFAULT 0, image TEXT);
+        INSERT INTO categories (name, description) VALUES ('Electronics', 'Gadgets');
+        INSERT INTO products (category_id, name, description, price, stock, image) VALUES (1, 'Headphones', 'Audio', 1499, 10, 'https://example.com/hp.jpg');
+    `);
+    m4Init.close();
+
+    const m4First = runGalleryAndCategoryImageMigration(m4DbPath, { createBackup: true });
+    assert.equal(m4First.success, true);
+    assert.equal(m4First.addedColumns.length, 4);
+    assert.ok(fs.existsSync(m4First.backupPath));
+
+    const m4Second = runGalleryAndCategoryImageMigration(m4DbPath, { createBackup: false });
+    assert.equal(m4Second.success, true);
+    assert.equal(m4Second.addedColumns.length, 0);
+});
+
+test('direct image uploads via Multer enforce auth, types, 5MB limit, max 4 files, static serving, and safe orphan cleanup', async () => {
+    const publicRoot = path.resolve(__dirname, '../public');
+    const tinyPng = Buffer.from(
+        '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+        'hex'
+    );
+
+    const uploadForm = async (endpoint, formData, token) => {
+        const res = await fetch(`${baseUrl}${endpoint}`, {
+            method: 'POST',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            body: formData
+        });
+        const body = await res.json().catch(() => ({}));
+        return { status: res.status, body };
+    };
+
+    // 1. Auth checks
+    const noAuthForm = new FormData();
+    noAuthForm.append('image', new Blob([tinyPng], { type: 'image/png' }), 'test.png');
+    assert.equal((await uploadForm('/api/admin/uploads/categories', noAuthForm, null)).status, 401);
+    assert.equal((await uploadForm('/api/admin/uploads/categories', noAuthForm, customerToken)).status, 403);
+
+    // 2. Invalid file type rejected (400)
+    const badType = new FormData();
+    badType.append('images', new Blob(['hello'], { type: 'text/plain' }), 'evil.txt');
+    assert.equal((await uploadForm('/api/admin/uploads/products', badType, adminToken)).status, 400);
+
+    // 3. Oversized > 5 MB file rejected (413)
+    const bigBuf = Buffer.alloc(5 * 1024 * 1024 + 1024, 1);
+    const bigForm = new FormData();
+    bigForm.append('images', new Blob([bigBuf], { type: 'image/png' }), 'huge.png');
+    assert.equal((await uploadForm('/api/admin/uploads/products', bigForm, adminToken)).status, 413);
+
+    // 4. More than 4 product images rejected (400)
+    const fiveForm = new FormData();
+    for (let i = 1; i <= 5; i += 1) {
+        fiveForm.append('images', new Blob([tinyPng], { type: 'image/png' }), `img${i}.png`);
+    }
+    assert.equal((await uploadForm('/api/admin/uploads/products', fiveForm, adminToken)).status, 400);
+
+    // 5. Upload 1 product image & verify Express static serves it (200)
+    const oneForm = new FormData();
+    oneForm.append('images', new Blob([tinyPng], { type: 'image/png' }), 'single.png');
+    const oneRes = await uploadForm('/api/admin/uploads/products', oneForm, adminToken);
+    assert.equal(oneRes.status, 201);
+    assert.equal(oneRes.body.images.length, 1);
+    const uploadedProdUrl = oneRes.body.images[0];
+    assert.match(uploadedProdUrl, /^\/uploads\/products\/[a-f0-9-]+\.png$/);
+    assert.equal((await fetch(`${baseUrl}${uploadedProdUrl}`)).status, 200);
+
+    // 6. Upload 4 product images (201)
+    const fourForm = new FormData();
+    for (let i = 1; i <= 4; i += 1) {
+        fourForm.append('images', new Blob([tinyPng], { type: 'image/png' }), `four-${i}.png`);
+    }
+    const fourRes = await uploadForm('/api/admin/uploads/products', fourForm, adminToken);
+    assert.equal(fourRes.status, 201);
+    assert.equal(fourRes.body.images.length, 4);
+
+    // 7. Create two products sharing uploadedProdUrl; deleting one must NOT delete shared file; deleting second DOES delete it
+    const p1 = await api('/api/admin/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: 1,
+            name: 'Shared Img 1',
+            description: 'First product sharing upload',
+            price: 100,
+            stock: 5,
+            image: uploadedProdUrl
+        })
+    });
+    const p2 = await api('/api/admin/products', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            category_id: 1,
+            name: 'Shared Img 2',
+            description: 'Second product sharing upload',
+            price: 150,
+            stock: 5,
+            image: uploadedProdUrl
+        })
+    });
+    assert.equal(p1.status, 201);
+    assert.equal(p2.status, 201);
+
+    const diskPath = path.join(publicRoot, uploadedProdUrl.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(diskPath));
+
+    await api(`/api/admin/products/${p1.body.product.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.ok(fs.existsSync(diskPath), 'Shared image must not be deleted while still referenced');
+
+    await api(`/api/admin/products/${p2.body.product.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(fs.existsSync(diskPath), false, 'Unreferenced image should be cleaned up');
+
+    // Clean up the 4 extra uploaded files created in step 6
+    for (const u of fourRes.body.images) {
+        const fp = path.join(publicRoot, u.replace(/^\/+/, ''));
+        if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    }
+
+    // 8. Category image upload, assign, remove -> orphan cleaned up
+    const catForm = new FormData();
+    catForm.append('image', new Blob([tinyPng], { type: 'image/png' }), 'cat.png');
+    const catUpload = await uploadForm('/api/admin/uploads/categories', catForm, adminToken);
+    assert.equal(catUpload.status, 201);
+    const catImgUrl = catUpload.body.image;
+    assert.match(catImgUrl, /^\/uploads\/categories\/[a-f0-9-]+\.png$/);
+    const catDiskPath = path.join(publicRoot, catImgUrl.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(catDiskPath));
+
+    const catCreated = await api('/api/admin/categories', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: JSON.stringify({
+            name: 'Upload Cat Test',
+            description: 'Testing category upload cleanup',
+            image: catImgUrl
+        })
+    });
+    assert.equal(catCreated.status, 201);
+
+    await api(`/api/admin/categories/${catCreated.body.category.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(fs.existsSync(catDiskPath), false, 'Unreferenced category image should be cleaned up');
 });

@@ -47,6 +47,18 @@
                     <textarea id="description" rows="3" required></textarea>
                 </div>
 
+                <div class="form-group admin-image-slot">
+                    <label for="image">Category Image URL or Path (Optional)</label>
+                    <div class="admin-image-input-row">
+                        <input type="text" id="image" placeholder="https://example.com/category.jpg or /uploads/categories/...">
+                        <button type="button" class="btn btn-primary" id="browse-category-image">Browse Photos</button>
+                        <button type="button" class="btn btn-outline" id="clear-category-image">Remove</button>
+                    </div>
+                    <input type="file" id="file-category-image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                    <small id="filename-category-image" class="admin-file-name"></small>
+                    <img id="preview-category-image" class="admin-image-preview" alt="Category image preview" style="display:none;">
+                </div>
+
                 <button type="submit" class="btn" id="submit-button">
                     Add Category
                 </button>

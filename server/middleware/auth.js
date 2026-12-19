@@ -44,7 +44,7 @@ const protect = (req, res, next) => {
         if (user.account_status === 'rejected') {
             return res.status(403).json({
                 success: false,
-                message: 'Your seller application was rejected.'
+                message: 'Your account has been rejected.'
             });
         }
 
@@ -60,9 +60,9 @@ const protect = (req, res, next) => {
     }
 };
 
-// Allow admin or super_admin users
+// Allow admin users only
 const adminOnly = (req, res, next) => {
-    if (!req.user || !['admin', 'super_admin'].includes(req.user.role)) {
+    if (!req.user || req.user.role !== 'admin') {
         return res.status(403).json({
             success: false,
             message: 'Access denied. Admin privileges required.'
@@ -72,35 +72,4 @@ const adminOnly = (req, res, next) => {
     next();
 };
 
-// Allow only approved active sellers
-const sellerOnly = (req, res, next) => {
-    if (!req.user || req.user.role !== 'seller') {
-        return res.status(403).json({
-            success: false,
-            message: 'Access denied. Seller account required.'
-        });
-    }
-
-    if (req.user.account_status !== 'active') {
-        return res.status(403).json({
-            success: false,
-            message: 'Seller account is pending Super Admin approval.'
-        });
-    }
-
-    next();
-};
-
-// Allow only super_admin users
-const superAdminOnly = (req, res, next) => {
-    if (!req.user || req.user.role !== 'super_admin') {
-        return res.status(403).json({
-            success: false,
-            message: 'Access denied. Super Admin privileges required.'
-        });
-    }
-
-    next();
-};
-
-module.exports = { protect, adminOnly, sellerOnly, superAdminOnly };
+module.exports = { protect, adminOnly };

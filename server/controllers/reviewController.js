@@ -270,7 +270,7 @@ const updateReview = (req, res) => {
     }
 };
 
-// Protected: DELETE /api/reviews/:id (owner or admin/super_admin)
+// Protected: DELETE /api/reviews/:id (owner or admin)
 const deleteReview = (req, res) => {
     try {
         const reviewId = parsePositiveId(req.params.id);
@@ -292,7 +292,7 @@ const deleteReview = (req, res) => {
             });
         }
 
-        const isModerator = ['admin', 'super_admin'].includes(req.user.role);
+        const isModerator = req.user.role === 'admin';
         if (existing.user_id !== req.user.id && !isModerator) {
             return res.status(403).json({
                 success: false,
@@ -315,10 +315,45 @@ const deleteReview = (req, res) => {
     }
 };
 
+// GET /api/admin/reviews - all reviews for admin moderation
+const getAllReviews = (req, res) => {
+    try {
+        const reviews = db.prepare(`
+            SELECT
+                reviews.id,
+                reviews.product_id,
+                reviews.user_id,
+                reviews.rating,
+                reviews.comment,
+                reviews.created_at,
+                products.name AS product_name,
+                users.name AS reviewer_name,
+                users.email AS reviewer_email
+            FROM reviews
+            JOIN products ON reviews.product_id = products.id
+            JOIN users ON reviews.user_id = users.id
+            ORDER BY reviews.created_at DESC, reviews.id DESC
+        `).all();
+
+        res.status(200).json({
+            success: true,
+            count: reviews.length,
+            reviews
+        });
+    } catch (error) {
+        console.error('Get all reviews error:', error.message);
+        res.status(500).json({
+            success: false,
+            message: 'Unable to fetch reviews.'
+        });
+    }
+};
+
 module.exports = {
     getProductReviews,
     getReviewEligibility,
     createReview,
     updateReview,
-    deleteReview
+    deleteReview,
+    getAllReviews
 };

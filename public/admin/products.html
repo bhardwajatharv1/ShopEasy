@@ -64,9 +64,78 @@
                     <input type="number" id="stock" min="0" step="1" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="image">Image URL or Path (Optional)</label>
-                    <input type="text" id="image" placeholder="https://example.com/image.jpg or /images/product.png">
+                <div class="form-group admin-top-selling-group">
+                    <label class="admin-checkbox-row" for="is_top_selling">
+                        <input type="checkbox" id="is_top_selling">
+                        <span>Top Selling Product — feature on homepage</span>
+                    </label>
+                    <div id="top-selling-order-wrap" style="display:none;margin-top:10px;">
+                        <label for="top_selling_order">Display Order (lower number shows first)</label>
+                        <input type="number" id="top_selling_order" min="0" step="1" placeholder="Optional">
+                    </div>
+                </div>
+
+                <div class="admin-image-grid">
+                    <div class="form-group admin-image-slot">
+                        <label for="image">Image 1 — Main / Front View (Optional)</label>
+                        <div class="admin-image-input-row">
+                            <input type="text" id="image" placeholder="https://example.com/main.jpg or /uploads/products/...">
+                            <button type="button" class="btn btn-primary admin-browse-btn" data-file-target="file-image">Browse Photos</button>
+                            <button type="button" class="btn btn-outline admin-image-clear" data-clear-target="image">Remove</button>
+                        </div>
+                        <input type="file" id="file-image" class="admin-file-input" data-field-target="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                        <small id="filename-image" class="admin-file-name"></small>
+                        <img id="preview-image" class="admin-image-preview" alt="Image 1 preview" style="display:none;">
+                    </div>
+
+                    <div class="form-group admin-image-slot">
+                        <label for="image_2">Image 2 — Alternate Angle / Side / Rear View (Optional)</label>
+                        <div class="admin-image-input-row">
+                            <input type="text" id="image_2" placeholder="https://example.com/angle.jpg">
+                            <button type="button" class="btn btn-primary admin-browse-btn" data-file-target="file-image_2">Browse Photos</button>
+                            <button type="button" class="btn btn-outline admin-image-clear" data-clear-target="image_2">Remove</button>
+                        </div>
+                        <input type="file" id="file-image_2" class="admin-file-input" data-field-target="image_2" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                        <small id="filename-image_2" class="admin-file-name"></small>
+                        <img id="preview-image_2" class="admin-image-preview" alt="Image 2 preview" style="display:none;">
+                    </div>
+
+                    <div class="form-group admin-image-slot">
+                        <label for="image_3">Image 3 — Components / Accessories / Details (Optional)</label>
+                        <div class="admin-image-input-row">
+                            <input type="text" id="image_3" placeholder="https://example.com/accessories.jpg">
+                            <button type="button" class="btn btn-primary admin-browse-btn" data-file-target="file-image_3">Browse Photos</button>
+                            <button type="button" class="btn btn-outline admin-image-clear" data-clear-target="image_3">Remove</button>
+                        </div>
+                        <input type="file" id="file-image_3" class="admin-file-input" data-field-target="image_3" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                        <small id="filename-image_3" class="admin-file-name"></small>
+                        <img id="preview-image_3" class="admin-image-preview" alt="Image 3 preview" style="display:none;">
+                    </div>
+
+                    <div class="form-group admin-image-slot">
+                        <label for="image_4">Image 4 — Features / Specs / Infographic (Optional)</label>
+                        <div class="admin-image-input-row">
+                            <input type="text" id="image_4" placeholder="https://example.com/specs.jpg">
+                            <button type="button" class="btn btn-primary admin-browse-btn" data-file-target="file-image_4">Browse Photos</button>
+                            <button type="button" class="btn btn-outline admin-image-clear" data-clear-target="image_4">Remove</button>
+                        </div>
+                        <input type="file" id="file-image_4" class="admin-file-input" data-field-target="image_4" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden>
+                        <small id="filename-image_4" class="admin-file-name"></small>
+                        <img id="preview-image_4" class="admin-image-preview" alt="Image 4 preview" style="display:none;">
+                    </div>
+                </div>
+
+                <div class="form-group admin-image-slot">
+                    <label for="file-video">Product Demonstration Video (Optional)</label>
+                    <div class="admin-image-input-row">
+                        <button type="button" class="btn btn-primary admin-browse-btn" data-file-target="file-video">Upload Video</button>
+                        <button type="button" class="btn btn-outline" id="video-clear-btn">Remove Video</button>
+                    </div>
+                    <input type="file" id="file-video" accept="video/mp4,.mp4" hidden>
+                    <small id="filename-video" class="admin-file-name"></small>
+                    <video id="preview-video" class="admin-video-preview" controls preload="metadata" playsinline style="display:none;"></video>
+                    <small id="video-status" class="admin-video-status"></small>
+                    <small class="admin-video-status">MP4 only, maximum 30 MB. The video appears as an extra item in the product gallery.</small>
                 </div>
 
                 <button type="submit" class="btn" id="submit-button">

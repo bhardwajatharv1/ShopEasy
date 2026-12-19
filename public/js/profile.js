@@ -69,10 +69,7 @@ async function loadProfile() {
                 <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;">
                     <a href="/orders.html" class="btn btn-outline">My Orders</a>
                     <a href="/cart.html" class="btn btn-primary">View Cart</a>
-                    ${user.role === 'seller'
-                        ? '<a href="/seller/index.html" class="btn btn-outline">Seller Panel</a>'
-                        : ''}
-                    ${['admin', 'super_admin'].includes(user.role)
+                    ${user.role === 'admin'
                         ? '<a href="/admin/index.html" class="btn btn-outline">Admin Panel</a>'
                         : ''}
                 </div>
